@@ -98,7 +98,8 @@ public class Fase1 : MonoBehaviour
     {
         Color ouro = Kit.Cor(0xFFCB3D);
         Vector3 p = new Vector3(PosChave.x, 0f, PosChave.y);
-        Kit.Peca(PrimitiveType.Cylinder, transform, p + Vector3.up * 0.3f, new Vector3(0.9f, 0.3f, 0.9f), Kit.Cor(0x4F321D), true);
+        Kit.Peca(PrimitiveType.Cylinder, transform, p + Vector3.up * 0.3f, new Vector3(0.9f, 0.3f, 0.9f), Kit.Cor(0x4F321D), true)
+            .GetComponent<Renderer>().sharedMaterial = Pele.Mat("casca", Color.white) ?? Kit.Mat(Kit.Cor(0x4F321D));
         Kit.Peca(PrimitiveType.Cylinder, transform, p + Vector3.up * 0.61f, new Vector3(0.8f, 0.02f, 0.8f), Kit.Cor(0xB08A5C));
 
         chave = Kit.Grupo("Chave", transform, p + Vector3.up * 1.25f);

@@ -133,6 +133,15 @@ public static class Kit
                 v.Add(c); v.Add(b); v.Add(d);
             }
         pedra = Malha(v);
+        Vector2[] uv = new Vector2[v.Count]; // textura projetada pelo lado de cada face
+        for (int i = 0; i < v.Count; i += 3)
+        {
+            Vector3 n = Vector3.Cross(v[i + 1] - v[i], v[i + 2] - v[i]);
+            float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
+            for (int k = i; k < i + 3; k++)
+                uv[k] = ay > ax && ay > az ? new Vector2(v[k].x, v[k].z) : ax > az ? new Vector2(v[k].z, v[k].y) : new Vector2(v[k].x, v[k].y);
+        }
+        pedra.uv = uv;
         return pedra;
     }
 
