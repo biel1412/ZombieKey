@@ -10,7 +10,7 @@ public class Jogador : MonoBehaviour
     const float FolegoTotal = 4f; // segundos correndo
     const float Sensibilidade = 2.3f;
 
-    public Fase1 fase;
+    public Fase fase;
     public float folego = FolegoTotal;
     public float Folego01 { get { return folego / FolegoTotal; } }
     public float Abertura { get; private set; }   // o quanto a mira esta aberta (0 a 1)
@@ -30,8 +30,9 @@ public class Jogador : MonoBehaviour
     float ultimoChao, pediuPulo = -9f, proximoTiro, ultimoTiro = -9f, passo, distCam = 3.8f, ombro = 0.6f, alturaCam;
     bool cansado, estavaNoChao = true, mirando;
 
-    public void Criar(Fase1 f, Vector2 inicio)
+    public void Criar(Fase f, Vector2 inicio, float giroInicial)
     {
+        giro = giroInicial;
         fase = f;
         UltimoAcerto = -9f;
         gameObject.layer = Kit.CamadaJogador;
@@ -39,6 +40,7 @@ public class Jogador : MonoBehaviour
         corpo = gameObject.AddComponent<CharacterController>();
         corpo.height = 1.8f;
         corpo.radius = 0.35f;
+        corpo.stepOffset = 0.35f; // sobe degraus
         corpo.center = new Vector3(0f, 0.92f, 0f);
 
         // Mesmo visual do desenho: camisa amarela e calca verde
@@ -135,19 +137,20 @@ public class Jogador : MonoBehaviour
         if (Entrada.Pular) pediuPulo = Time.time;
 
         // Escada
-        bool perto = Mathf.Abs(p.x - Cenario.EscadaX) < 0.8f && p.z > Cenario.CasaFrente - 0.95f
-                     && p.z < Cenario.CasaFrente + 0.3f && p.y < Cenario.Teto + 0.05f;
+        Cenario mapa = fase.cenario;
+        bool perto = mapa.temEscada && Mathf.Abs(p.x - mapa.escadaX) < 0.8f && p.z > mapa.escadaZ - 0.95f
+                     && p.z < mapa.escadaZ + 0.3f && p.y < mapa.escadaTopo + 0.05f;
         bool noChao = corpo.isGrounded;
         // W sobe quando voce olha para a casa e desce quando olha para fora dela
         float sobe = a.y * (Mathf.Cos(giro * Mathf.PI / 180f) > -0.2f ? 1f : -1f);
-        bool pegou = (sobe > 0f && p.y < Cenario.Teto - 0.1f) || (sobe < 0f && p.y > 1f);
+        bool pegou = (sobe > 0f && p.y < mapa.escadaTopo - 0.1f) || (sobe < 0f && p.y > 1f);
         if (perto && (pegou || (NaEscada && (!noChao || sobe > 0f))) && Time.time > pediuPulo + 0.35f)
         {
             NaEscada = true;
             vel = Vector3.zero;
             quedaY = 0f;
-            float paraCentro = Mathf.Clamp(Cenario.EscadaX - p.x, -0.2f, 0.2f) * 6f;
-            float frente = sobe > 0f ? 2f : sobe < 0f && p.y > Cenario.Teto - 0.15f ? -2.5f : 0f;
+            float paraCentro = Mathf.Clamp(mapa.escadaX - p.x, -0.2f, 0.2f) * 6f;
+            float frente = sobe > 0f ? 2f : sobe < 0f && p.y > mapa.escadaTopo - 0.15f ? -2.5f : 0f;
             corpo.Move(new Vector3(paraCentro, sobe * 3.2f, frente) * Time.deltaTime);
             boneco.raiz.localRotation = Quaternion.Slerp(boneco.raiz.localRotation, Quaternion.identity, Kit.Suave(12f));
             passo += sobe * 3.2f * 2.6f * Time.deltaTime;
@@ -311,7 +314,7 @@ public class Jogador : MonoBehaviour
         if (fase.NoMenu) // passeio lento em volta do mapa
         {
             float a = Time.time * 0.07f + 3.6f;
-            Vector3 centro = new Vector3(-3f, 1f, 4f);
+            Vector3 centro = fase.cenario.centroDoMenu;
             cam.transform.position = centro + new Vector3(Mathf.Cos(a) * 27f, 15f, Mathf.Sin(a) * 27f);
             cam.transform.rotation = Quaternion.LookRotation(centro - cam.transform.position);
             cam.fieldOfView = 55f;

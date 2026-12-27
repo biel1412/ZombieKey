@@ -1,0 +1,285 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Regras e fluxo comuns a todas as fases: menu, pausa, itens, porta e combate.
+// Cada fase tem o seu arquivo (Fase1, Fase2...) com mapa, zumbis e objetivos.
+// Outros arquivos:
+//   Jogador (movimento, camera, tiro) | Zumbi | Boneco (corpo animado) | Item (chave, balas, vida)
+//   Cenario (ambiente) | Tela (menus e painel) | Sons | Entrada (teclas) | Kit e Pele (ferramentas)
+public abstract class Fase : MonoBehaviour
+{
+    public const int UltimaFase = 2;
+    public const int VidaMaxima = 100;
+    public const int CuraDoKit = 50;
+
+    // ---------- O QUE CADA FASE DEFINE ----------
+    public abstract int Numero { get; }
+    public abstract string Nome { get; }
+    public abstract int BalasIniciais { get; }
+    protected abstract Vector2 InicioJogador { get; }
+    protected virtual float GiroInicial { get { return 180f; } }
+    protected abstract Vector2[] PosChaves { get; }
+    protected abstract Vector2[] PosZumbis { get; }
+    protected abstract Zumbi.Tipo[] Tipos { get; }
+    protected virtual Vector2[] CaixasDeBalas { get { return new Vector2[0]; } }
+    protected virtual int BalasPorCaixa { get { return 5; } }
+    protected virtual Vector2[] KitsDeVida { get { return new Vector2[0]; } }
+    protected abstract Cenario CriarCenario();
+    protected abstract string AvisoInicial { get; }
+    public abstract string Objetivo { get; }
+    public virtual bool UsaMoedas { get { return false; } }
+    // Lugar especial da fase, como a loja: texto da dica e o que acontece ao apertar E
+    protected virtual string DicaExtra { get { return ""; } }
+    protected virtual void UsarExtra() { }
+
+    // ---------- ESTADO ----------
+    enum Estado { Menu, Jogando, Pausado, Venceu, Perdeu }
+    Estado estado;
+    static bool pularMenu;
+
+    [System.NonSerialized] public int vida = VidaMaxima, balas, chaves, moedas, tiros, acertos, mortos;
+    [System.NonSerialized] public float tempo, inicioDoControle, fimDoDano, fimDoAviso, fimDaPartida;
+    [System.NonSerialized] public string aviso = "";
+    [System.NonSerialized] public Jogador jogador;
+    [System.NonSerialized] public readonly List<Zumbi> zumbis = new List<Zumbi>();
+
+    [System.NonSerialized] public Cenario cenario;
+    readonly List<Item> itens = new List<Item>();
+    AudioSource som;
+    readonly List<Transform> moedasNoChao = new List<Transform>();
+
+    public bool NoMenu { get { return estado == Estado.Menu; } }
+    public bool Jogando { get { return estado == Estado.Jogando; } }
+    public bool Pausado { get { return estado == Estado.Pausado; } }
+    public bool Venceu { get { return estado == Estado.Venceu; } }
+    public bool Acabou { get { return estado == Estado.Venceu || estado == Estado.Perdeu; } }
+    public int TotalZumbis { get { return PosZumbis.Length; } }
+    public int TotalChaves { get { return PosChaves.Length; } }
+    public bool TemChaves { get { return chaves >= TotalChaves; } }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    static void Comecar()
+    {
+        pularMenu = false;
+        Abrir(1);
+    }
+
+    static void Abrir(int numero)
+    {
+        Time.timeScale = 1f;
+        GameObject g = new GameObject("Fase " + numero);
+        if (numero == 2) g.AddComponent<Fase2>();
+        else g.AddComponent<Fase1>();
+    }
+
+    // Fecha esta fase e abre outra (ou a mesma, do comeco)
+    void Trocar(int numero, bool direto)
+    {
+        pularMenu = direto;
+        gameObject.SetActive(false);
+        Destroy(gameObject);
+        Abrir(numero);
+    }
+
+    protected void Start()
+    {
+        som = gameObject.AddComponent<AudioSource>();
+        AudioSource vento = gameObject.AddComponent<AudioSource>();
+        vento.clip = Sons.Vento;
+        vento.loop = true;
+        vento.volume = 0.35f;
+        vento.Play();
+
+        balas = BalasIniciais;
+        cenario = CriarCenario();
+        foreach (Vector2 p in PosChaves) itens.Add(Item.Criar(transform, Item.Tipo.Chave, p));
+        foreach (Vector2 p in CaixasDeBalas) itens.Add(Item.Criar(transform, Item.Tipo.Balas, p));
+        foreach (Vector2 p in KitsDeVida) itens.Add(Item.Criar(transform, Item.Tipo.Vida, p));
+        jogador = Kit.Grupo("Jogador", transform, Vector3.zero).gameObject.AddComponent<Jogador>();
+        jogador.Criar(this, InicioJogador, GiroInicial);
+        for (int i = 0; i < PosZumbis.Length; i++)
+        {
+            Zumbi z = Kit.Grupo("Zumbi", transform, Vector3.zero).gameObject.AddComponent<Zumbi>();
+            z.Criar(this, PosZumbis[i], Tipos[i]);
+            zumbis.Add(z);
+        }
+        gameObject.AddComponent<Tela>().fase = this;
+
+        estado = Estado.Menu;
+        if (pularMenu) Entrar();
+    }
+
+    // ==================== FLUXO ====================
+    void Entrar()
+    {
+        estado = Estado.Jogando;
+        inicioDoControle = Time.time + 0.2f; // o clique do menu nao gasta bala
+        Time.timeScale = 1f;
+        TravarMouse(true);
+        if (tempo == 0f) Avisar(AvisoInicial, 4f);
+    }
+
+    static void TravarMouse(bool travar)
+    {
+        Cursor.lockState = travar ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !travar;
+    }
+
+    protected void OnDestroy() { Time.timeScale = 1f; }
+
+    protected void Update()
+    {
+        cenario.Animar();
+
+        switch (estado)
+        {
+            case Estado.Menu:
+                if (Entrada.Atirar) Entrar();
+                else if (Entrada.Fase > 0 && Entrada.Fase <= UltimaFase && Entrada.Fase != Numero) Trocar(Entrada.Fase, false);
+                break;
+            case Estado.Pausado:
+                if (Entrada.Reiniciar) Trocar(Numero, true);
+                else if (Entrada.Atirar || Entrada.Pausar) Entrar();
+                break;
+            case Estado.Jogando:
+                if (Entrada.Pausar)
+                {
+                    estado = Estado.Pausado;
+                    Time.timeScale = 0f;
+                    TravarMouse(false);
+                    break;
+                }
+                tempo += Time.deltaTime;
+                PegarItens();
+                if (Entrada.Usar) Usar();
+                break;
+            default:
+                if (Venceu) cenario.porta.localRotation = Quaternion.Slerp(cenario.porta.localRotation, Quaternion.Euler(0f, 105f, 0f), Kit.Suave(4f));
+                if (Entrada.Reiniciar) Trocar(Numero, true);
+                else if (Venceu && Time.time > fimDaPartida + 1.5f && Entrada.Atirar)
+                {
+                    if (Numero < UltimaFase) Trocar(Numero + 1, true);
+                    else Trocar(1, false);
+                }
+                break;
+        }
+    }
+
+    void Terminar(Estado como)
+    {
+        estado = como;
+        fimDaPartida = Time.time;
+        TravarMouse(false);
+    }
+
+    // ==================== ITENS, PORTA E LOJA ====================
+    void PegarItens()
+    {
+        Vector3 p = jogador.transform.position;
+        for (int i = itens.Count - 1; i >= 0; i--)
+        {
+            Item it = itens[i];
+            if (Vector3.Distance(it.transform.position, p + Vector3.up) > 1.6f) continue;
+            if (it.tipo == Item.Tipo.Vida && vida >= VidaMaxima)
+            {
+                if (Time.time > fimDoAviso) Avisar("Sua vida já está cheia. Volte depois!", 1f);
+                continue;
+            }
+            if (it.tipo == Item.Tipo.Chave)
+            {
+                chaves++;
+                cenario.AoPegarChave(chaves);
+                Tocar(Sons.Chave, 1f);
+                Avisar(TotalChaves == 1 ? "Você achou a chave!" : TemChaves ? "Você tem todas as chaves! Vá até a porta." : "Chave " + chaves + " de " + TotalChaves, 3f);
+            }
+            else if (it.tipo == Item.Tipo.Balas)
+            {
+                balas += BalasPorCaixa;
+                Tocar(Sons.Recarga, 1f);
+                Avisar("+" + BalasPorCaixa + " balas", 1.5f);
+            }
+            else
+            {
+                vida = Mathf.Min(VidaMaxima, vida + CuraDoKit);
+                Tocar(Sons.Cura, 1f);
+                Avisar("+" + CuraDoKit + " de vida", 1.5f);
+            }
+            Lasca.Soltar(transform, it.transform.position, it.Cor, 14, 2.2f, 0.08f, 1f);
+            itens.RemoveAt(i);
+            Destroy(it.gameObject);
+        }
+        for (int i = moedasNoChao.Count - 1; i >= 0; i--)
+        {
+            Transform m = moedasNoChao[i];
+            m.Rotate(0f, 200f * Time.deltaTime, 0f, Space.World);
+            Vector3 alvo = p + Vector3.up * 0.8f;
+            float d = Vector3.Distance(m.position, alvo);
+            if (d < 3f) m.position = Vector3.MoveTowards(m.position, alvo, (3.5f - d) * 5f * Time.deltaTime); // a moeda vem ate voce
+            if (d > 0.7f) continue;
+            moedas++;
+            Tocar(Sons.Moeda, 0.8f);
+            moedasNoChao.RemoveAt(i);
+            Destroy(m.gameObject);
+        }
+    }
+
+    bool PertoDaPorta { get { return Vector3.Distance(jogador.transform.position, cenario.posPorta) < 2.3f; } }
+
+    // Texto que aparece quando da para apertar E
+    public string Dica
+    {
+        get
+        {
+            if (!PertoDaPorta) return DicaExtra;
+            if (TemChaves) return "Abrir a porta";
+            return TotalChaves == 1 ? "Porta trancada" : "Trancada: " + chaves + " de " + TotalChaves + " chaves";
+        }
+    }
+
+    void Usar()
+    {
+        if (!PertoDaPorta) { UsarExtra(); return; }
+        if (TemChaves) { Tocar(Sons.Chave, 1f); Terminar(Estado.Venceu); return; }
+        Tocar(Sons.Vazio, 1f);
+        int faltam = TotalChaves - chaves;
+        Avisar(TotalChaves == 1 ? "Trancada! Ache a chave primeiro." : faltam == 1 ? "Falta 1 chave!" : "Faltam " + faltam + " chaves!", 2.5f);
+    }
+
+    // ==================== COMBATE ====================
+    public void Machucar(int dano)
+    {
+        if (!Jogando) return;
+        vida = Mathf.Max(0, vida - dano);
+        fimDoDano = Time.time + 0.6f;
+        jogador.Apanhar();
+        Tocar(Sons.Dano, 1f);
+        if (vida == 0) Terminar(Estado.Perdeu);
+    }
+
+    public void Barulho(Vector3 onde, float raio)
+    {
+        foreach (Zumbi z in zumbis)
+            if (z != null && Vector3.Distance(z.transform.position, onde) < raio) z.Acordar();
+    }
+
+    public void MorreuZumbi(Vector3 onde)
+    {
+        mortos++;
+        if (!UsaMoedas) return;
+        GameObject m = Kit.Peca(PrimitiveType.Cylinder, transform, new Vector3(onde.x, 0.7f, onde.z),
+                                new Vector3(0.45f, 0.04f, 0.45f), Kit.Cor(0xFFCB3D), false, 0.6f);
+        m.name = "Moeda";
+        m.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        moedasNoChao.Add(m.transform);
+    }
+
+    // ==================== AVISOS E SOM ====================
+    public void Avisar(string texto, float segundos)
+    {
+        aviso = texto;
+        fimDoAviso = Time.time + segundos;
+    }
+
+    public void Tocar(AudioClip clip, float volume) { som.PlayOneShot(clip, volume); }
+    public void TocarEm(AudioClip clip, Vector3 onde, float volume) { AudioSource.PlayClipAtPoint(clip, onde, volume); }
+}

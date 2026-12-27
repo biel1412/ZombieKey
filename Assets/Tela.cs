@@ -3,7 +3,7 @@ using UnityEngine;
 // Tudo o que aparece por cima do jogo: menu, painel, mapa, pausa e fim.
 public class Tela : MonoBehaviour
 {
-    public Fase1 fase;
+    public Fase fase;
 
     static readonly Color Fundo = new Color(0.09f, 0.07f, 0.08f, 0.72f);
     static readonly Color Creme = Kit.Cor(0xF6EAD2), Apagado = new Color(0.96f, 0.92f, 0.82f, 0.62f);
@@ -14,7 +14,7 @@ public class Tela : MonoBehaviour
 
     void Update()
     {
-        vidaLenta = Mathf.MoveTowards(vidaLenta, fase.vida / (float)Fase1.VidaMaxima, 0.5f * Time.deltaTime);
+        vidaLenta = Mathf.MoveTowards(vidaLenta, fase.vida / (float)Fase.VidaMaxima, 0.5f * Time.deltaTime);
     }
 
     void OnGUI()
@@ -48,13 +48,13 @@ public class Tela : MonoBehaviour
     {
         Painel(3 * u, 3 * u, 48 * u, 11 * u);
         Texto(5.5f * u, 4.2f * u, 40 * u, 4 * u, "Objetivo", 2.2f, Apagado, TextAnchor.MiddleLeft);
-        Texto(5.5f * u, 8 * u, 44 * u, 4.5f * u, fase.temChave ? "Abra a porta da casa vermelha" : "Ache a chave da casa",
-              2.8f, fase.temChave ? Amarelo : Creme, TextAnchor.MiddleLeft);
+        Texto(5.5f * u, 8 * u, 44 * u, 4.5f * u, fase.Objetivo,
+              2.8f, fase.TemChaves ? Amarelo : Creme, TextAnchor.MiddleLeft);
     }
 
     void Vida()
     {
-        float y = h - 15 * u, v = fase.vida / (float)Fase1.VidaMaxima;
+        float y = h - 15 * u, v = fase.vida / (float)Fase.VidaMaxima;
         Painel(3 * u, y, 48 * u, 12 * u);
         // Cruz
         Bloco(6.6f * u, y + 2.6f * u, 1.8f * u, 5.4f * u, Vermelho, 0.4f * u);
@@ -74,7 +74,7 @@ public class Tela : MonoBehaviour
         float x = w - 43 * u, y = h - 15 * u;
         Painel(x, y, 40 * u, 12 * u);
         Texto(x + 2.5f * u, y + 1.5f * u, 11 * u, 9 * u, "" + fase.balas, 7f, fase.balas > 5 ? Creme : Vermelho, TextAnchor.MiddleCenter);
-        for (int i = 0; i < Fase1.BalasIniciais; i++) // uma marca por bala
+        for (int i = 0; i < 20; i++) // uma marca por bala
         {
             Color c = i < fase.balas ? (fase.balas > 5 ? Amarelo : Vermelho) : new Color(1f, 1f, 1f, 0.14f);
             Bloco(x + (15.5f + i % 10 * 2.25f) * u, y + (2.2f + i / 10 * 4.2f) * u, 1.3f * u, 3.4f * u, c, 0.6f * u);
@@ -85,13 +85,7 @@ public class Tela : MonoBehaviour
     {
         float lado = 27 * u, x = w - lado - 3 * u, y = 3 * u;
         Painel(x, y, lado, lado);
-        // Mundo: x de -21 a 19, z de -19 a 23
-        Area(x, y, lado, -20f, 14f, -5f, 22f, Vermelho);
-        Area(x, y, lado, -14.8f, 13f, -13.2f, 14.6f, Amarelo);
-        Color mata = new Color(0.3f, 0.55f, 0.32f, 0.9f);
-        Area(x, y, lado, 2f, -8.5f, 4f, 22f, mata);
-        Area(x, y, lado, 16f, -16f, 18f, 22f, mata);
-        Area(x, y, lado, -15f, -18.5f, 18f, -16.5f, mata);
+        foreach (Cenario.Area a in fase.cenario.areas) Area(x, y, lado, a);
         foreach (Zumbi z in fase.zumbis)
             if (z != null && !z.Morto && (z.Irritado || Vector3.Distance(z.transform.position, fase.jogador.transform.position) < 12f))
                 Ponto(x, y, lado, z.transform.position, 1.5f, Vermelho);
@@ -99,22 +93,35 @@ public class Tela : MonoBehaviour
 
         y += lado + 1.5f * u;
         Painel(x, y, lado, 6.5f * u);
-        Bloco(x + 2 * u, y + 1.75f * u, 3 * u, 3 * u, Amarelo, 1.5f * u);
-        Texto(x + 6.2f * u, y, 6 * u, 6.5f * u, "" + fase.moedas, 3.2f, Creme, TextAnchor.MiddleLeft);
-        Texto(x + 12 * u, y, 13 * u, 6.5f * u, fase.temChave ? "Com a chave" : "Sem chave", 2.2f,
-              fase.temChave ? Amarelo : Apagado, TextAnchor.MiddleRight);
+        float cx = x + 2 * u;
+        if (fase.UsaMoedas)
+        {
+            Bloco(cx, y + 1.75f * u, 3 * u, 3 * u, Amarelo, 1.5f * u);
+            Texto(x + 6.2f * u, y, 6 * u, 6.5f * u, "" + fase.moedas, 3.2f, Creme, TextAnchor.MiddleLeft);
+            cx = x + lado - (2f + fase.TotalChaves * 5.6f) * u;
+        }
+        for (int i = 0; i < fase.TotalChaves; i++) DesenhoDaChave(cx + i * 5.9f * u, y + 2f * u, i < fase.chaves ? Amarelo : new Color(1f, 1f, 1f, 0.2f));
     }
 
-    void Area(float x, float y, float lado, float x1, float z1, float x2, float z2, Color c)
+    void DesenhoDaChave(float x, float y, Color c)
     {
-        float e = (lado - 2 * u) / 42f;
-        Bloco(x + u + (x1 + 22f) * e, y + u + (23f - z2) * e, (x2 - x1) * e, (z2 - z1) * e, c, 0.3f * u);
+        Bloco(x, y, 2.5f * u, 2.5f * u, c, 1.25f * u);
+        Bloco(x + 0.8f * u, y + 0.8f * u, 0.9f * u, 0.9f * u, new Color(0.09f, 0.07f, 0.08f, 1f), 0.45f * u);
+        Bloco(x + 2.4f * u, y + 0.95f * u, 2.6f * u, 0.6f * u, c, 0f);
+        Bloco(x + 3.4f * u, y + 1.5f * u, 0.5f * u, 0.8f * u, c, 0f);
+        Bloco(x + 4.4f * u, y + 1.5f * u, 0.5f * u, 0.9f * u, c, 0f);
+    }
+
+    void Area(float x, float y, float lado, Cenario.Area a)
+    {
+        float e = (lado - 2 * u) / 42f, l = (a.x2 - a.x1) * e;
+        Bloco(x + u + (a.x1 - fase.cenario.mapaEsq) * e, y + u + (fase.cenario.mapaTopo - a.z2) * e, l, (a.z2 - a.z1) * e, a.cor, a.redonda ? l / 2f : 0.3f * u);
     }
 
     void Ponto(float x, float y, float lado, Vector3 p, float tam, Color c)
     {
         float e = (lado - 2 * u) / 42f, t = tam * u;
-        Bloco(x + u + (p.x + 22f) * e - t / 2f, y + u + (23f - p.z) * e - t / 2f, t, t, c, t / 2f);
+        Bloco(x + u + (p.x - fase.cenario.mapaEsq) * e - t / 2f, y + u + (fase.cenario.mapaTopo - p.z) * e - t / 2f, t, t, c, t / 2f);
     }
 
     void Mira()
@@ -141,8 +148,7 @@ public class Tela : MonoBehaviour
 
         string tecla = "E", dica = "";
         if (fase.jogador.NaEscada) { tecla = "W"; dica = "Subir (S desce)"; }
-        else if (fase.PertoDaPorta) dica = fase.temChave ? "Abrir a porta" : "Porta trancada";
-        else if (fase.PertoDaLoja) dica = "Comprar +" + Fase1.CuraDaLoja + " de vida por " + Fase1.PrecoDaVida + " moedas";
+        else dica = fase.Dica;
         if (dica == "") return;
         float l = (dica.Length * 1.55f + 12f) * u, x = (w - l) / 2f, y = h * 0.68f;
         Painel(x, y, l, 7 * u);
@@ -179,9 +185,10 @@ public class Tela : MonoBehaviour
         float l = 56 * u;
         Bloco(0, 0, l, h, new Color(0.09f, 0.07f, 0.08f, 0.82f), 0f);
         Texto(6 * u, 10 * u, l, 12 * u, "ZombieKey", 8f, Creme, TextAnchor.MiddleLeft);
-        Texto(6 * u, 22 * u, l, 5 * u, "Fase 1: a casa vermelha", 3.2f, Amarelo, TextAnchor.MiddleLeft);
+        Texto(6 * u, 22 * u, l, 5 * u, "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
         Controles(6 * u, 36 * u);
-        Botao(6 * u, 82 * u, 40 * u, "Clique para jogar");
+        Botao(6 * u, 80 * u, 40 * u, "Clique para jogar");
+        Texto(6 * u, 90 * u, 40 * u, 5 * u, fase.Numero == 1 ? "2 vai para a fase 2" : "1 volta para a fase 1", 2.6f, Apagado, TextAnchor.MiddleCenter);
     }
 
     void Controles(float x, float y)
@@ -210,14 +217,19 @@ public class Tela : MonoBehaviour
         Bloco(0, 0, w, h, new Color(0.05f, 0.04f, 0.05f, 0.82f * t), 0f);
         if (t < 1f) return;
         float x = w / 2f - 30 * u;
-        Texto(x, 18 * u, 60 * u, 11 * u, fase.Venceu ? "Fase 1 completa!" : "Os zumbis te pegaram", 6.5f,
+        Texto(x, 18 * u, 60 * u, 11 * u, fase.Venceu ? "Fase " + fase.Numero + " completa!" : "Os zumbis te pegaram", 6.5f,
               fase.Venceu ? Amarelo : Vermelho, TextAnchor.MiddleCenter);
         int s = (int)fase.tempo, pontaria = fase.tiros == 0 ? 0 : fase.acertos * 100 / fase.tiros;
         Linha(x, 38 * u, "Tempo", s / 60 + ":" + (s % 60).ToString("00"));
         Linha(x, 45 * u, "Zumbis derrotados", fase.mortos + " de " + fase.TotalZumbis);
         Linha(x, 52 * u, "Pontaria", pontaria + "%");
         Linha(x, 59 * u, "Balas restantes", "" + fase.balas);
-        Botao(x + 8 * u, 74 * u, 44 * u, "Aperte R para jogar de novo");
+        if (fase.Venceu)
+        {
+            Botao(x + 8 * u, 72 * u, 44 * u, fase.Numero < Fase.UltimaFase ? "Clique para a fase " + (fase.Numero + 1) : "Clique para voltar ao menu");
+            Texto(x + 8 * u, 82 * u, 44 * u, 5 * u, "R joga esta fase de novo", 2.7f, Apagado, TextAnchor.MiddleCenter);
+        }
+        else Botao(x + 8 * u, 72 * u, 44 * u, "Aperte R para tentar de novo");
     }
 
     void Linha(float x, float y, string nome, string valor)

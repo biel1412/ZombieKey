@@ -29,17 +29,26 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 - Cada zumbi solta 1 moeda. A loja no telhado vende 50 de vida por 3 moedas.
 - A porta só abre com a chave.
 
+## Fase 2: a praça
+
+- Começa ao passar pela porta da fase 1, com vida cheia e 10 balas.
+- 4 chaves abrem a porta da casa: atrás da fonte, dentro da piscina, atrás do pinheiro e na frente do prédio.
+- 11 zumbis, 8 caixas de 5 balas (40 no total) e 2 kits de 50 de vida.
+- No menu, as teclas 1 e 2 escolhem a fase.
+
 ## Arquivos em `Assets`
 
 | Arquivo | O que tem |
 | --- | --- |
-| `Fase1.cs` | Regras, posições do mapa, itens, porta e loja |
+| `Fase.cs` | Regras e fluxo de todas as fases |
+| `Fase1.cs`, `Fase2.cs` | Objetivo e posições de cada fase |
+| `Cenario.cs` | Céu, luz, chão, árvores e peças prontas |
+| `Cenario1.cs`, `Cenario2.cs` | Construções de cada fase |
+| `Item.cs` | Chave, caixa de balas e kit de vida |
 | `Jogador.cs` | Movimento, câmera e pistola |
 | `Zumbi.cs` | Tipos, perseguição e ataque |
-| `Boneco.cs` | Corpo articulado e animação |
-| `Modelo.cs` | Lê os modelos 3D com textura de `Resources` |
+| `Boneco.cs`, `Modelo.cs` | Corpo, animação e modelos 3D |
 | `Pele.cs` | Texturas, pinheiros e arbustos |
-| `Cenario.cs` | Céu, luz, floresta, casa e enfeites |
 | `Tela.cs` | Menu, painel, mapa, pausa e fim |
 | `Sons.cs`, `Entrada.cs`, `Kit.cs` | Sons, teclas e ferramentas |
 

@@ -17,6 +17,7 @@ static class Entrada
     public static bool Usar { get { return Input.GetKeyDown(KeyCode.E); } }
     public static bool Reiniciar { get { return Input.GetKeyDown(KeyCode.R); } }
     public static bool Pausar { get { return Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P); } }
+    public static int Fase { get { return Input.GetKeyDown(KeyCode.Alpha1) ? 1 : Input.GetKeyDown(KeyCode.Alpha2) ? 2 : 0; } }
 #else
     static Keyboard T { get { return Keyboard.current; } }
     static Mouse M { get { return Mouse.current; } }
@@ -31,5 +32,6 @@ static class Entrada
     public static bool Usar { get { return Apertou(Key.E); } }
     public static bool Reiniciar { get { return Apertou(Key.R); } }
     public static bool Pausar { get { return Apertou(Key.Escape) || Apertou(Key.P); } }
+    public static int Fase { get { return Apertou(Key.Digit1) ? 1 : Apertou(Key.Digit2) ? 2 : 0; } }
 #endif
 }

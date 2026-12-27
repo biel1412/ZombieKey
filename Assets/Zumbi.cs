@@ -7,7 +7,7 @@ public class Zumbi : MonoBehaviour
     const float DistanciaQueEnxerga = 11f;
     static readonly float[] Desvios = { 0f, 35f, -35f, 70f, -70f, 105f, -105f };
 
-    Fase1 fase;
+    Fase fase;
     Boneco boneco;
     CharacterController corpo;
     Renderer[] partes;
@@ -22,7 +22,7 @@ public class Zumbi : MonoBehaviour
     public bool Morto { get { return morto; } }
     public bool Irritado { get { return irritado; } }
 
-    public void Criar(Fase1 f, Vector2 onde, Tipo tipo)
+    public void Criar(Fase f, Vector2 onde, Tipo tipo)
     {
         fase = f;
         jeito = Random.Range(0f, 10f);

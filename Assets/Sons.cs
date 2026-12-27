@@ -4,7 +4,7 @@ using UnityEngine;
 public static class Sons
 {
     const int Taxa = 22050;
-    static AudioClip tiro, vazio, passo, moeda, chave, dano, gemido, acerto, cura, vento;
+    static AudioClip tiro, vazio, passo, moeda, chave, dano, gemido, acerto, cura, vento, recarga;
 
     delegate float Onda(float t);
 
@@ -30,6 +30,7 @@ public static class Sons
     public static AudioClip Moeda { get { return Criar(ref moeda, "Moeda", 0.35f, t => Seno(t < 0.07f ? 988f : 1319f, t) * Mathf.Exp(-t * 9f) * 0.35f); } }
     public static AudioClip Chave { get { return Criar(ref chave, "Chave", 0.8f, t => Seno(t < 0.12f ? 523f : t < 0.24f ? 659f : t < 0.36f ? 784f : 1047f, t) * Mathf.Exp(-t * 3f) * 0.35f); } }
     public static AudioClip Cura { get { return Criar(ref cura, "Cura", 0.5f, t => Seno(440f + t * 600f, t) * Mathf.Exp(-t * 4f) * 0.3f); } }
+    public static AudioClip Recarga { get { return Criar(ref recarga, "Recarga", 0.3f, t => Ruido() * (Mathf.Exp(-t * 90f) + (t > 0.14f ? Mathf.Exp(-(t - 0.14f) * 70f) : 0f)) * 0.6f); } }
     public static AudioClip Dano { get { return Criar(ref dano, "Dano", 0.25f, t => (Seno(140f - t * 200f, t) + Ruido() * 0.4f) * Mathf.Exp(-t * 14f) * 0.7f); } }
 
     public static AudioClip Passo

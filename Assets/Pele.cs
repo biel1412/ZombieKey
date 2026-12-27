@@ -35,24 +35,37 @@ public static class Pele
         return m;
     }
 
+    // Agua escura e brilhante
+    public static Material Agua()
+    {
+        Material m;
+        if (materiais.TryGetValue("agua", out m) && m != null) return m;
+        m = new Material(Kit.Mat(Color.white));
+        m.color = Kit.Cor(0x3E7A86);
+        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.92f);
+        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.25f);
+        materiais["agua"] = m;
+        return m;
+    }
+
     // Caixa com a textura em tamanho real. Os veios seguem o lado mais comprido de cada face.
-    public static GameObject Caixa(Transform pai, Vector3 pos, Vector3 escala, Material mat, float metros, bool solido)
+    public static GameObject Caixa(Transform pai, Vector3 pos, Vector3 escala, Material mat, float metros, bool solido, bool girar = true)
     {
         GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube);
         if (!solido) Object.DestroyImmediate(g.GetComponent<Collider>());
         g.transform.SetParent(pai, false);
         g.transform.localPosition = pos;
         g.transform.localScale = escala;
-        g.GetComponent<MeshFilter>().sharedMesh = MalhaCaixa(escala, metros, pos);
+        g.GetComponent<MeshFilter>().sharedMesh = MalhaCaixa(escala, metros, pos, girar);
         g.GetComponent<Renderer>().sharedMaterial = mat;
         return g;
     }
 
-    static Mesh MalhaCaixa(Vector3 e, float metros, Vector3 pos)
+    static Mesh MalhaCaixa(Vector3 e, float metros, Vector3 pos, bool girar)
     {
         // Cada peca comeca num ponto diferente da textura
         int sorte = Mathf.Abs((int)(pos.x * 7f + pos.y * 13f + pos.z * 5f)) % 8;
-        string chave = e.x.ToString("0.00") + "|" + e.y.ToString("0.00") + "|" + e.z.ToString("0.00") + "|" + metros + "|" + sorte;
+        string chave = e.x.ToString("0.00") + "|" + e.y.ToString("0.00") + "|" + e.z.ToString("0.00") + "|" + metros + "|" + sorte + girar;
         Mesh m;
         if (caixas.TryGetValue(chave, out m) && m != null) return m;
 
@@ -73,7 +86,7 @@ public static class Pele
                 v.Add((no + (a * x + b * y) * 2f) * 0.5f);
                 n.Add(no);
                 float ua = x * la / metros, ub = y * lb / metros;
-                uv.Add((la > lb ? new Vector2(ub, ua) : new Vector2(ua, ub)) + new Vector2(sorte * 0.37f, sorte * 0.19f));
+                uv.Add((girar && la > lb ? new Vector2(ub, ua) : new Vector2(ua, ub)) + new Vector2(sorte * 0.37f, sorte * 0.19f));
             }
             // Sentido horario visto de fora
             Vector3 cruz = Vector3.Cross(v[k + 1] - v[k], v[k + 2] - v[k]);
