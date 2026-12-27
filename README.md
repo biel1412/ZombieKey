@@ -37,6 +37,11 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 | `Jogador.cs` | Movimento, câmera e pistola |
 | `Zumbi.cs` | Tipos, perseguição e ataque |
 | `Boneco.cs` | Corpo articulado e animação |
+| `Modelo.cs` | Lê os modelos 3D com textura de `Resources` |
 | `Cenario.cs` | Céu, luz, floresta, casa e enfeites |
 | `Tela.cs` | Menu, painel, mapa, pausa e fim |
 | `Sons.cs`, `Entrada.cs`, `Kit.cs` | Sons, teclas e ferramentas |
+
+## Personagens
+
+`Assets/Resources/Jogador` e `Assets/Resources/Zumbi` guardam a malha (`malha.bytes`) e a textura (`textura.jpg`) de cada personagem, montadas a partir de imagens de frente e de costas. Sem esses arquivos, o jogo usa bonecos simples.

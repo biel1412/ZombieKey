@@ -47,7 +47,20 @@ public class Zumbi : MonoBehaviour
         c.camisa = Kit.Cor(tipo == Tipo.Corredor ? 0x6E2430 : tipo == Tipo.Brutamontes ? 0x3A1A22 : 0x7D1B22);
         c.calca = Kit.Cor(tipo == Tipo.Brutamontes ? 0x2A2026 : 0x4A1C24);
         c.sapato = Kit.Cor(0x23161A);
-        boneco = new Boneco(transform, c, true);
+        // Cada tipo tem um tom diferente
+        Color tom = tipo == Tipo.Corredor ? Kit.Cor(0xFFD9C8) : tipo == Tipo.Brutamontes ? Kit.Cor(0xBFA6A6) : Color.white;
+        Modelo modelo = Modelo.Carregar("Zumbi");
+        boneco = modelo != null ? new Boneco(transform, modelo, tom) : new Boneco(transform, c, true);
+        if (modelo == null) Enfeitar(tipo, c);
+
+        partes = GetComponentsInChildren<Renderer>();
+        originais = new Material[partes.Length];
+        for (int i = 0; i < partes.Length; i++) originais[i] = partes[i].sharedMaterial;
+    }
+
+    // Detalhes do boneco simples, usado quando nao ha arquivos do modelo
+    void Enfeitar(Tipo tipo, Boneco.Cores c)
+    {
 
         Color osso = Kit.Cor(0xE8DCC0), escuro = Kit.Cor(0x2A0A0E);
         for (int s = -1; s <= 1; s += 2)
@@ -76,10 +89,6 @@ public class Zumbi : MonoBehaviour
         if (tipo == Tipo.Corredor)
             for (int i = 0; i < 5; i++) // cabelo espetado
                 Kit.Forma(Kit.Pinheiro(), boneco.cabeca, new Vector3(0f, 0.28f - Mathf.Abs(i - 2) * 0.01f, 0.1f - i * 0.055f), new Vector3(0.09f, 0.15f, 0.09f), escuro);
-
-        partes = GetComponentsInChildren<Renderer>();
-        originais = new Material[partes.Length];
-        for (int i = 0; i < partes.Length; i++) originais[i] = partes[i].sharedMaterial;
     }
 
     void Update()

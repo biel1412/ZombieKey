@@ -5,7 +5,10 @@ using UnityEngine;
 public class Boneco
 {
     public Transform raiz, quadril, tronco, cabeca, mao;
-    public Transform bracoE, bracoD, antebracoE, antebracoD, coxaE, coxaD, canelaE, canelaD;
+    public Transform bracoE, bracoD, antebracoE, antebracoD, coxaE, coxaD, canelaE, canelaD, dedosE, dedosD;
+
+    float alturaQuadril = 0.92f;
+    readonly bool detalhado; // true quando usa o modelo com textura
 
     public struct Cores { public Color pele, camisa, calca, sapato; }
 
@@ -42,6 +45,79 @@ public class Boneco
         Kit.Peca(PrimitiveType.Sphere, canelaD, new Vector3(0f, -0.41f, 0.05f), new Vector3(0.15f, 0.12f, 0.28f), c.sapato);
     }
 
+    // Mesmo esqueleto, mas vestido com o modelo 3D texturizado
+    public Boneco(Transform pai, Modelo m, Color tom)
+    {
+        detalhado = true;
+        Vector3[] j = m.juntas;
+        raiz = Kit.Grupo("Boneco", pai, Vector3.zero);
+        quadril = Kit.Grupo("Quadril", raiz, j[Modelo.Quadril]);
+        alturaQuadril = j[Modelo.Quadril].y;
+        tronco = Kit.Grupo("Tronco", quadril, j[Modelo.Tronco] - j[Modelo.Quadril]);
+        cabeca = Kit.Grupo("Cabeca", tronco, j[Modelo.Cabeca] - j[Modelo.Tronco]);
+        Transform[] ossos = new Transform[j.Length];
+        ossos[Modelo.Quadril] = quadril;
+        ossos[Modelo.Tronco] = tronco;
+        ossos[Modelo.Cabeca] = cabeca;
+
+        for (int lado = 0; lado < 2; lado++) // 0 = esquerda, 1 = direita
+        {
+            Vector3 ombro = j[Modelo.BracoE + lado], cotovelo = j[Modelo.AntebracoE + lado];
+            Vector3 punho = j[Modelo.MaoE + lado], dedos = j[Modelo.DedosE + lado];
+            // O ombro abre um pouco o braco, para ele nao entrar no corpo
+            Transform o = Kit.Grupo("Ombro", tronco, ombro - j[Modelo.Tronco]);
+            Transform b = Kit.Grupo("Braco", o, Vector3.zero);
+            Transform a = Kit.Grupo("Antebraco", b, Vector3.down * (cotovelo - ombro).magnitude);
+            Transform p = Kit.Grupo("Punho", a, Vector3.down * (punho - cotovelo).magnitude);
+            Transform d = Kit.Grupo("Dedos", p, Vector3.down * (dedos - punho).magnitude);
+            // Pose da imagem: bracos abertos em T
+            b.localRotation = Quaternion.Euler(0f, 0f, lado == 0 ? -90f : 90f);
+            ossos[Modelo.BracoE + lado] = b;
+            ossos[Modelo.AntebracoE + lado] = a;
+            ossos[Modelo.MaoE + lado] = p;
+            ossos[Modelo.DedosE + lado] = d;
+
+            Transform coxa = Kit.Grupo("Coxa", quadril, j[Modelo.CoxaE + lado] - j[Modelo.Quadril]);
+            Transform canela = Kit.Grupo("Canela", coxa, j[Modelo.CanelaE + lado] - j[Modelo.CoxaE + lado]);
+            ossos[Modelo.CoxaE + lado] = coxa;
+            ossos[Modelo.CanelaE + lado] = canela;
+            if (lado == 0) { bracoE = b; antebracoE = a; dedosE = d; coxaE = coxa; canelaE = canela; }
+            else
+            {
+                bracoD = b; antebracoD = a; dedosD = d; coxaD = coxa; canelaD = canela;
+                mao = Kit.Grupo("Mao", p, new Vector3(-0.035f, -0.075f, 0f));
+                mao.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+        }
+
+        GameObject g = Kit.Grupo("Pele", raiz, Vector3.zero).gameObject;
+        if (m.malha.bindposes == null || m.malha.bindposes.Length == 0)
+        {
+            Matrix4x4[] pose = new Matrix4x4[ossos.Length];
+            for (int i = 0; i < ossos.Length; i++) pose[i] = ossos[i].worldToLocalMatrix * g.transform.localToWorldMatrix;
+            m.malha.bindposes = pose;
+        }
+        SkinnedMeshRenderer r = g.AddComponent<SkinnedMeshRenderer>();
+        r.bones = ossos;
+        r.rootBone = quadril;
+        r.sharedMesh = m.malha;
+        r.sharedMaterial = m.Pele(tom);
+        r.updateWhenOffscreen = true;
+
+        bracoE.localRotation = bracoD.localRotation = Quaternion.identity;
+        bracoE.parent.localRotation = Quaternion.Euler(0f, 0f, -9f);
+        bracoD.parent.localRotation = Quaternion.Euler(0f, 0f, 9f);
+        Dedos(20f, 20f, 1f);
+    }
+
+    // Fecha os dedos em direcao a palma, em graus
+    public void Dedos(float esquerda, float direita, float suave)
+    {
+        if (!detalhado) return;
+        Girar(dedosE, 0f, 0f, esquerda, suave);
+        Girar(dedosD, 0f, 0f, -direita, suave);
+    }
+
     static Transform Membro(Transform pai, Vector3 pos, float comprimento, float grossura, Color cor)
     {
         Transform t = Kit.Grupo("Junta", pai, pos);
@@ -63,7 +139,7 @@ public class Boneco
         Girar(coxaD, s * abre - 4f * amplitude, 0f, 0f, suave);
         Girar(canelaE, 4f + Mathf.Max(0f, c) * 75f * amplitude, 0f, 0f, suave);
         Girar(canelaD, 4f + Mathf.Max(0f, -c) * 75f * amplitude, 0f, 0f, suave);
-        quadril.localPosition = new Vector3(0f, 0.92f - Mathf.Abs(s) * 0.07f * amplitude, 0f);
+        quadril.localPosition = new Vector3(0f, alturaQuadril - Mathf.Abs(s) * 0.07f * amplitude, 0f);
     }
 
     public void PernasNoAr(float suave)

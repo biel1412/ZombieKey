@@ -44,24 +44,30 @@ public class Jogador : MonoBehaviour
         // Mesmo visual do desenho: camisa amarela e calca verde
         Boneco.Cores c;
         c.pele = Kit.Cor(0x8A5A3A); c.camisa = Kit.Cor(0xF2BE1E); c.calca = Kit.Cor(0x2E7D3A); c.sapato = Kit.Cor(0x3A2A20);
-        boneco = new Boneco(transform, c, true);
+        Modelo modelo = Modelo.Carregar("Jogador");
+        boneco = modelo != null ? new Boneco(transform, modelo, Color.white) : new Boneco(transform, c, true);
         boneco.raiz.localRotation = Quaternion.Euler(0f, giro, 0f);
-        Color cabelo = Kit.Cor(0x2B1B14), mochila = Kit.Cor(0x7B3F2A);
-        Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(0f, 0.22f, -0.025f), new Vector3(0.335f, 0.29f, 0.33f), cabelo);
-        Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(0.05f, 0.31f, 0.08f), new Vector3(0.24f, 0.1f, 0.18f), cabelo);
-        for (int s = -1; s <= 1; s += 2)
+        if (modelo == null) // boneco simples, sem os arquivos do modelo
         {
-            Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(s * 0.065f, 0.16f, 0.15f), new Vector3(0.055f, 0.06f, 0.03f), Color.white);
-            Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(s * 0.065f, 0.16f, 0.163f), Vector3.one * 0.028f, Color.black);
-            Kit.Caixa(boneco.tronco, new Vector3(s * 0.13f, 0.32f, 0.125f), new Vector3(0.05f, 0.34f, 0.04f), mochila);
+            Color cabelo = Kit.Cor(0x2B1B14), mochila = Kit.Cor(0x7B3F2A);
+            Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(0f, 0.22f, -0.025f), new Vector3(0.335f, 0.29f, 0.33f), cabelo);
+            Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(0.05f, 0.31f, 0.08f), new Vector3(0.24f, 0.1f, 0.18f), cabelo);
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(s * 0.065f, 0.16f, 0.15f), new Vector3(0.055f, 0.06f, 0.03f), Color.white);
+                Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(s * 0.065f, 0.16f, 0.163f), Vector3.one * 0.028f, Color.black);
+                Kit.Caixa(boneco.tronco, new Vector3(s * 0.13f, 0.32f, 0.125f), new Vector3(0.05f, 0.34f, 0.04f), mochila);
+            }
+            Kit.Caixa(boneco.tronco, new Vector3(0f, 0.28f, -0.2f), new Vector3(0.34f, 0.42f, 0.18f), mochila);
+            Kit.Caixa(boneco.tronco, new Vector3(0f, 0.2f, -0.3f), new Vector3(0.24f, 0.18f, 0.07f), Kit.Cor(0x5E2E1E));
+            Kit.Peca(PrimitiveType.Cylinder, boneco.quadril, new Vector3(0f, 0.08f, 0f), new Vector3(0.4f, 0.03f, 0.29f), c.sapato);
         }
-        Kit.Caixa(boneco.tronco, new Vector3(0f, 0.28f, -0.2f), new Vector3(0.34f, 0.42f, 0.18f), mochila);
-        Kit.Caixa(boneco.tronco, new Vector3(0f, 0.2f, -0.3f), new Vector3(0.24f, 0.18f, 0.07f), Kit.Cor(0x5E2E1E));
-        Kit.Peca(PrimitiveType.Cylinder, boneco.quadril, new Vector3(0f, 0.08f, 0f), new Vector3(0.4f, 0.03f, 0.29f), c.sapato);
 
         // Pistola
         Color preto = Kit.Cor(0x24242A), cinza = Kit.Cor(0x55555F);
-        Transform arma = Kit.Grupo("Pistola", boneco.mao, new Vector3(0f, 0.05f, 0.06f));
+        Transform arma = Kit.Grupo("Pistola", boneco.mao, modelo != null ? new Vector3(0f, 0.095f, 0.015f) : new Vector3(0f, 0.05f, 0.06f));
+        if (modelo != null) arma.localScale = Vector3.one * 0.8f;
+        boneco.Dedos(25f, 75f, 1f); // a mao direita segura a pistola
         Kit.Caixa(arma, new Vector3(0f, 0.03f, 0.08f), new Vector3(0.05f, 0.07f, 0.28f), cinza);
         Kit.Caixa(arma, new Vector3(0f, -0.02f, 0.07f), new Vector3(0.045f, 0.05f, 0.24f), preto);
         Kit.Caixa(arma, new Vector3(0f, -0.09f, -0.03f), new Vector3(0.045f, 0.15f, 0.07f), preto);
