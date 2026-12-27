@@ -13,16 +13,30 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 | Tecla | Ação |
 | --- | --- |
-| WASD | Andar (W na escada para subir) |
-| Mouse | Mirar |
+| WASD | Andar (na escada, W sobe e S desce) |
+| Mouse | Olhar |
 | Clique esquerdo | Atirar |
+| Botão direito | Mirar |
+| Shift | Correr, enquanto houver fôlego |
+| Espaço | Pular |
 | E | Abrir a porta / comprar na loja |
-| R | Jogar de novo, no fim da fase |
+| Esc ou P | Pausar |
+| R | Recomeçar, na pausa ou no fim |
 
 ## Fase 1: a casa vermelha
 
-- 20 balas e 8 zumbis; cada zumbi morre com 2 tiros e solta 1 moeda.
+- 20 balas e 8 zumbis de três tipos: comum (2 tiros), corredor (1 tiro) e brutamontes (3 tiros). Tiro na cabeça vale por dois.
+- Cada zumbi solta 1 moeda. A loja no telhado vende 50 de vida por 3 moedas.
 - A porta só abre com a chave.
-- A loja no telhado vende 50 de vida por 3 moedas.
 
-As regras e as posições do mapa ficam no começo de `Assets/Fase1.cs`.
+## Arquivos em `Assets`
+
+| Arquivo | O que tem |
+| --- | --- |
+| `Fase1.cs` | Regras, posições do mapa, itens, porta e loja |
+| `Jogador.cs` | Movimento, câmera e pistola |
+| `Zumbi.cs` | Tipos, perseguição e ataque |
+| `Boneco.cs` | Corpo articulado e animação |
+| `Cenario.cs` | Céu, luz, floresta, casa e enfeites |
+| `Tela.cs` | Menu, painel, mapa, pausa e fim |
+| `Sons.cs`, `Entrada.cs`, `Kit.cs` | Sons, teclas e ferramentas |

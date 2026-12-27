@@ -1,0 +1,80 @@
+using UnityEngine;
+
+// Todos os sons sao calculados aqui, sem nenhum arquivo de audio.
+public static class Sons
+{
+    const int Taxa = 22050;
+    static AudioClip tiro, vazio, passo, moeda, chave, dano, gemido, acerto, cura, vento;
+
+    delegate float Onda(float t);
+
+    static AudioClip Criar(ref AudioClip guardado, string nome, float duracao, Onda onda)
+    {
+        if (guardado != null) return guardado;
+        float[] d = new float[(int)(Taxa * duracao)];
+        for (int i = 0; i < d.Length; i++)
+        {
+            float fim = Mathf.Clamp01((d.Length - i) / 200f);
+            d[i] = Mathf.Clamp(onda(i / (float)Taxa) * fim, -1f, 1f);
+        }
+        guardado = AudioClip.Create(nome, d.Length, 1, Taxa, false);
+        guardado.SetData(d, 0);
+        return guardado;
+    }
+
+    static float Seno(float hz, float t) { return Mathf.Sin(t * hz * Mathf.PI * 2f); }
+    static float Ruido() { return Random.Range(-1f, 1f); }
+
+    public static AudioClip Tiro { get { return Criar(ref tiro, "Tiro", 0.35f, t => Ruido() * Mathf.Exp(-t * 22f) * 0.8f + Seno(110f - t * 150f, t) * Mathf.Exp(-t * 14f) * 0.6f); } }
+    public static AudioClip Vazio { get { return Criar(ref vazio, "Vazio", 0.06f, t => Ruido() * Mathf.Exp(-t * 120f) * 0.5f); } }
+    public static AudioClip Moeda { get { return Criar(ref moeda, "Moeda", 0.35f, t => Seno(t < 0.07f ? 988f : 1319f, t) * Mathf.Exp(-t * 9f) * 0.35f); } }
+    public static AudioClip Chave { get { return Criar(ref chave, "Chave", 0.8f, t => Seno(t < 0.12f ? 523f : t < 0.24f ? 659f : t < 0.36f ? 784f : 1047f, t) * Mathf.Exp(-t * 3f) * 0.35f); } }
+    public static AudioClip Cura { get { return Criar(ref cura, "Cura", 0.5f, t => Seno(440f + t * 600f, t) * Mathf.Exp(-t * 4f) * 0.3f); } }
+    public static AudioClip Dano { get { return Criar(ref dano, "Dano", 0.25f, t => (Seno(140f - t * 200f, t) + Ruido() * 0.4f) * Mathf.Exp(-t * 14f) * 0.7f); } }
+
+    public static AudioClip Passo
+    {
+        get
+        {
+            float f = 0f;
+            return Criar(ref passo, "Passo", 0.12f, t => { f += (Ruido() - f) * 0.18f; return f * Mathf.Exp(-t * 35f) * 0.9f; });
+        }
+    }
+
+    public static AudioClip Acerto
+    {
+        get
+        {
+            float f = 0f;
+            return Criar(ref acerto, "Acerto", 0.18f, t => { f += (Ruido() - f) * 0.3f; return (f + Seno(90f, t) * 0.6f) * Mathf.Exp(-t * 22f); });
+        }
+    }
+
+    public static AudioClip Gemido
+    {
+        get
+        {
+            float fase = 0f, f = 0f;
+            return Criar(ref gemido, "Gemido", 1.3f, t =>
+            {
+                fase += (85f + 18f * Mathf.Sin(t * 5f) - t * 18f + Ruido() * 12f) / Taxa;
+                float serra = (fase - Mathf.Floor(fase)) * 2f - 1f;
+                f += (serra + Ruido() * 0.25f - f) * 0.12f;
+                return f * Mathf.Sin(Mathf.Clamp01(t / 1.3f) * Mathf.PI) * 1.4f;
+            });
+        }
+    }
+
+    public static AudioClip Vento
+    {
+        get
+        {
+            float f = 0f;
+            return Criar(ref vento, "Vento", 6f, t =>
+            {
+                f += (Ruido() - f) * 0.02f;
+                return f * (0.7f + 0.3f * Mathf.Sin(t / 6f * Mathf.PI * 4f)) * Mathf.Clamp01(t * 4f) * Mathf.Clamp01((6f - t) * 4f);
+            });
+        }
+    }
+}

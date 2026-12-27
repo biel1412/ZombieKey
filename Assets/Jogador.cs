@@ -1,0 +1,339 @@
+using UnityEngine;
+
+// Movimento, camera, pistola e animacao do jogador.
+public class Jogador : MonoBehaviour
+{
+    // ---------- MOVIMENTO (mude a vontade) ----------
+    const float Andando = 4.6f, Correndo = 7.2f, Mirando = 2.8f;
+    const float Aceleracao = 38f, Freio = 48f, ControleNoAr = 14f;
+    const float ForcaPulo = 6.4f, Gravidade = 18f;
+    const float FolegoTotal = 4f; // segundos correndo
+    const float Sensibilidade = 2.3f;
+
+    public Fase1 fase;
+    public float folego = FolegoTotal;
+    public float Folego01 { get { return folego / FolegoTotal; } }
+    public float Abertura { get; private set; }   // o quanto a mira esta aberta (0 a 1)
+    public float UltimoAcerto { get; private set; }
+    public bool NaEscada { get; private set; }
+
+    CharacterController corpo;
+    Boneco boneco;
+    Camera cam;
+    Transform cano;
+    GameObject clarao;
+    Light luzTiro;
+    LineRenderer risco;
+
+    Vector3 vel;
+    float quedaY, giro = 180f, inclinacao = 8f, recuo, tremor;
+    float ultimoChao, pediuPulo = -9f, proximoTiro, ultimoTiro = -9f, passo, distCam = 3.8f, ombro = 0.6f, alturaCam;
+    bool cansado, estavaNoChao = true, mirando;
+
+    public void Criar(Fase1 f, Vector2 inicio)
+    {
+        fase = f;
+        UltimoAcerto = -9f;
+        gameObject.layer = Kit.CamadaJogador;
+        transform.localPosition = new Vector3(inicio.x, 0.1f, inicio.y);
+        corpo = gameObject.AddComponent<CharacterController>();
+        corpo.height = 1.8f;
+        corpo.radius = 0.35f;
+        corpo.center = new Vector3(0f, 0.92f, 0f);
+
+        // Mesmo visual do desenho: camisa amarela e calca verde
+        Boneco.Cores c;
+        c.pele = Kit.Cor(0x8A5A3A); c.camisa = Kit.Cor(0xF2BE1E); c.calca = Kit.Cor(0x2E7D3A); c.sapato = Kit.Cor(0x3A2A20);
+        boneco = new Boneco(transform, c, true);
+        boneco.raiz.localRotation = Quaternion.Euler(0f, giro, 0f);
+        Color cabelo = Kit.Cor(0x2B1B14), mochila = Kit.Cor(0x7B3F2A);
+        Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(0f, 0.22f, -0.025f), new Vector3(0.335f, 0.29f, 0.33f), cabelo);
+        Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(0.05f, 0.31f, 0.08f), new Vector3(0.24f, 0.1f, 0.18f), cabelo);
+        for (int s = -1; s <= 1; s += 2)
+        {
+            Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(s * 0.065f, 0.16f, 0.15f), new Vector3(0.055f, 0.06f, 0.03f), Color.white);
+            Kit.Peca(PrimitiveType.Sphere, boneco.cabeca, new Vector3(s * 0.065f, 0.16f, 0.163f), Vector3.one * 0.028f, Color.black);
+            Kit.Caixa(boneco.tronco, new Vector3(s * 0.13f, 0.32f, 0.125f), new Vector3(0.05f, 0.34f, 0.04f), mochila);
+        }
+        Kit.Caixa(boneco.tronco, new Vector3(0f, 0.28f, -0.2f), new Vector3(0.34f, 0.42f, 0.18f), mochila);
+        Kit.Caixa(boneco.tronco, new Vector3(0f, 0.2f, -0.3f), new Vector3(0.24f, 0.18f, 0.07f), Kit.Cor(0x5E2E1E));
+        Kit.Peca(PrimitiveType.Cylinder, boneco.quadril, new Vector3(0f, 0.08f, 0f), new Vector3(0.4f, 0.03f, 0.29f), c.sapato);
+
+        // Pistola
+        Color preto = Kit.Cor(0x24242A), cinza = Kit.Cor(0x55555F);
+        Transform arma = Kit.Grupo("Pistola", boneco.mao, new Vector3(0f, 0.05f, 0.06f));
+        Kit.Caixa(arma, new Vector3(0f, 0.03f, 0.08f), new Vector3(0.05f, 0.07f, 0.28f), cinza);
+        Kit.Caixa(arma, new Vector3(0f, -0.02f, 0.07f), new Vector3(0.045f, 0.05f, 0.24f), preto);
+        Kit.Caixa(arma, new Vector3(0f, -0.09f, -0.03f), new Vector3(0.045f, 0.15f, 0.07f), preto);
+        cano = Kit.Grupo("Cano", arma, new Vector3(0f, 0.03f, 0.25f));
+        clarao = Kit.Forma(Kit.Pinheiro(), cano, Vector3.zero, new Vector3(0.22f, 0.4f, 0.22f), Kit.Cor(0xFFD35A), 3f);
+        clarao.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        luzTiro = Kit.Luz(cano, Vector3.zero, Kit.Cor(0xFFC060), 7f, 3f);
+        risco = Kit.Grupo("Risco do tiro", transform, Vector3.zero).gameObject.AddComponent<LineRenderer>();
+        risco.positionCount = 2;
+        risco.startWidth = 0.01f;
+        risco.endWidth = 0.035f;
+        risco.sharedMaterial = Kit.Mat(Kit.Cor(0xFFE6A0), 2.5f);
+        MostrarTiro(false);
+
+        cam = Camera.main;
+        if (cam == null)
+        {
+            GameObject g = new GameObject("Camera");
+            g.tag = "MainCamera";
+            cam = g.AddComponent<Camera>();
+            g.AddComponent<AudioListener>();
+        }
+        cam.nearClipPlane = 0.08f;
+        cam.farClipPlane = 200f;
+        alturaCam = transform.position.y;
+    }
+
+    void MostrarTiro(bool sim)
+    {
+        clarao.SetActive(sim);
+        luzTiro.enabled = sim;
+        risco.enabled = sim;
+    }
+
+    void Update()
+    {
+        if (clarao.activeSelf && Time.time > ultimoTiro + 0.045f) MostrarTiro(false);
+        if (!fase.Jogando)
+        {
+            if (Time.timeScale > 0f) boneco.Pernas(passo, 0f, Kit.Suave(8f));
+            return;
+        }
+
+        Vector2 olhar = Entrada.Olhar * (Entrada.Mirar ? 0.6f : 1f) * Sensibilidade;
+        giro += olhar.x;
+        inclinacao = Mathf.Clamp(inclinacao - olhar.y, -40f, 65f);
+        recuo = Mathf.Lerp(recuo, 0f, Kit.Suave(12f));
+        tremor = Mathf.Lerp(tremor, 0f, Kit.Suave(9f));
+        mirando = Entrada.Mirar && !NaEscada;
+
+        Mover();
+        if (Entrada.Atirar) Atirar();
+        Animar();
+
+        float alvo = corpo.isGrounded ? Mathf.Clamp01(vel.magnitude / Correndo) : 1f;
+        if (mirando) alvo *= 0.3f;
+        Abertura = Mathf.Lerp(Abertura, Mathf.Max(alvo, Time.time < ultimoTiro + 0.1f ? 0.8f : 0f), Kit.Suave(12f));
+    }
+
+    // ==================== MOVIMENTO ====================
+    void Mover()
+    {
+        Vector2 a = Entrada.Andar;
+        Vector3 p = transform.position;
+        if (Entrada.Pular) pediuPulo = Time.time;
+
+        // Escada
+        bool perto = Mathf.Abs(p.x - Cenario.EscadaX) < 0.8f && p.z > Cenario.CasaFrente - 0.95f
+                     && p.z < Cenario.CasaFrente + 0.3f && p.y < Cenario.Teto + 0.05f;
+        bool noChao = corpo.isGrounded;
+        // W sobe quando voce olha para a casa e desce quando olha para fora dela
+        float sobe = a.y * (Mathf.Cos(giro * Mathf.PI / 180f) > -0.2f ? 1f : -1f);
+        bool pegou = (sobe > 0f && p.y < Cenario.Teto - 0.1f) || (sobe < 0f && p.y > 1f);
+        if (perto && (pegou || (NaEscada && (!noChao || sobe > 0f))) && Time.time > pediuPulo + 0.35f)
+        {
+            NaEscada = true;
+            vel = Vector3.zero;
+            quedaY = 0f;
+            float paraCentro = Mathf.Clamp(Cenario.EscadaX - p.x, -0.2f, 0.2f) * 6f;
+            float frente = sobe > 0f ? 2f : sobe < 0f && p.y > Cenario.Teto - 0.15f ? -2.5f : 0f;
+            corpo.Move(new Vector3(paraCentro, sobe * 3.2f, frente) * Time.deltaTime);
+            boneco.raiz.localRotation = Quaternion.Slerp(boneco.raiz.localRotation, Quaternion.identity, Kit.Suave(12f));
+            passo += sobe * 3.2f * 2.6f * Time.deltaTime;
+            return;
+        }
+        NaEscada = false;
+
+        // Direcao em relacao a camera
+        Quaternion olhando = Quaternion.Euler(0f, giro, 0f);
+        Vector3 quer = Vector3.ClampMagnitude(olhando * new Vector3(a.x, 0f, a.y), 1f);
+
+        // Corrida gasta folego
+        bool correndo = Entrada.Correr && !cansado && !mirando && quer.magnitude > 0.1f && a.y >= 0f;
+        folego = Mathf.Clamp(folego + (correndo ? -1f : 0.8f) * Time.deltaTime, 0f, FolegoTotal);
+        if (folego <= 0f) cansado = true;
+        if (folego > FolegoTotal * 0.35f) cansado = false;
+
+        // Acelera e freia aos poucos
+        float maxima = mirando ? Mirando : correndo ? Correndo : Andando;
+        float forca = !noChao ? ControleNoAr : quer.magnitude > 0.1f ? Aceleracao : Freio;
+        vel = Vector3.MoveTowards(vel, quer * maxima, forca * Time.deltaTime);
+
+        // Pulo com tolerancia: vale um instante depois de sair do chao e um instante antes de tocar
+        if (noChao) { ultimoChao = Time.time; if (quedaY < 0f) quedaY = -2f; }
+        else quedaY -= Gravidade * Time.deltaTime;
+        if (Time.time - pediuPulo < 0.13f && Time.time - ultimoChao < 0.12f)
+        {
+            quedaY = ForcaPulo;
+            pediuPulo = ultimoChao = -9f;
+            fase.Tocar(Sons.Passo, 0.7f);
+        }
+
+        float quedaAntes = quedaY;
+        CollisionFlags bateu = corpo.Move((vel + Vector3.up * quedaY) * Time.deltaTime);
+        if ((bateu & CollisionFlags.Above) != 0 && quedaY > 0f) quedaY = 0f;
+        if (!estavaNoChao && corpo.isGrounded && quedaAntes < -3.5f)
+        {
+            Lasca.Soltar(fase.transform, transform.position + Vector3.up * 0.1f, Kit.Cor(0xA98C62), 7, 1.4f);
+            fase.Tocar(Sons.Passo, 1f);
+            tremor = Mathf.Max(tremor, 0.25f);
+        }
+        estavaNoChao = corpo.isGrounded;
+
+        // O corpo vira para onde anda, ou para a mira quando esta atirando
+        bool armaEmPe = mirando || Time.time < ultimoTiro + 0.7f;
+        Quaternion alvo = boneco.raiz.localRotation;
+        if (armaEmPe) alvo = olhando;
+        else if (quer.sqrMagnitude > 0.05f) alvo = Quaternion.LookRotation(quer);
+        boneco.raiz.localRotation = Quaternion.Slerp(boneco.raiz.localRotation, alvo, Kit.Suave(armaEmPe ? 22f : 13f));
+    }
+
+    // ==================== ANIMACAO ====================
+    void Animar()
+    {
+        float s = Kit.Suave(16f), v = new Vector2(vel.x, vel.z).magnitude;
+
+        if (NaEscada)
+        {
+            float sobe = Mathf.Sin(passo);
+            Boneco.Girar(boneco.tronco, 4f, 0f, 0f, s);
+            Boneco.Girar(boneco.bracoE, -140f + sobe * 28f, 0f, 0f, s);
+            Boneco.Girar(boneco.bracoD, -140f - sobe * 28f, 0f, 0f, s);
+            Boneco.Girar(boneco.antebracoE, -25f, 0f, 0f, s);
+            Boneco.Girar(boneco.antebracoD, -25f, 0f, 0f, s);
+            Boneco.Girar(boneco.coxaE, -50f - sobe * 25f, 0f, 0f, s);
+            Boneco.Girar(boneco.coxaD, -50f + sobe * 25f, 0f, 0f, s);
+            Boneco.Girar(boneco.canelaE, 65f + sobe * 15f, 0f, 0f, s);
+            Boneco.Girar(boneco.canelaD, 65f - sobe * 15f, 0f, 0f, s);
+            return;
+        }
+
+        float amp = Mathf.Clamp01(v / Correndo) * 0.95f;
+        if (corpo.isGrounded)
+        {
+            float antes = passo;
+            // Andando para tras com a arma em pe, as pernas tambem vao para tras
+            float sentido = Vector3.Dot(vel, boneco.raiz.forward) < -0.5f ? -1f : 1f;
+            passo += sentido * v * Mathf.Lerp(2.5f, 1.85f, amp) * Time.deltaTime;
+            if (v > 0.8f && Mathf.Floor(antes / Mathf.PI) != Mathf.Floor(passo / Mathf.PI))
+                fase.Tocar(Sons.Passo, v > 5f ? 0.55f : 0.3f);
+            boneco.Pernas(passo, amp, s);
+        }
+        else boneco.PernasNoAr(s);
+
+        float respira = Mathf.Sin(Time.time * 2.2f), balanco = Mathf.Sin(passo) * amp;
+        bool armaEmPe = mirando || Time.time < ultimoTiro + 0.7f;
+        if (armaEmPe)
+        {
+            float mira = -90f + inclinacao - recuo * 7f;
+            Boneco.Girar(boneco.tronco, 4f, 0f, 0f, s);
+            Boneco.Girar(boneco.bracoD, mira - 4f, -18f, 0f, Kit.Suave(28f));
+            Boneco.Girar(boneco.antebracoD, 0f, 0f, 0f, s);
+            Boneco.Girar(boneco.bracoE, mira + 8f, 36f, 0f, Kit.Suave(28f));
+            Boneco.Girar(boneco.antebracoE, -14f, 0f, 0f, s);
+            Boneco.Girar(boneco.cabeca, inclinacao * 0.5f, 0f, 0f, s);
+        }
+        else
+        {
+            Boneco.Girar(boneco.tronco, 3f + amp * 13f + respira, balanco * 9f, 0f, s);
+            Boneco.Girar(boneco.bracoE, balanco * 50f, 0f, -7f, s);
+            Boneco.Girar(boneco.bracoD, -balanco * 42f - 8f, 0f, 7f, s);
+            Boneco.Girar(boneco.antebracoE, -14f - amp * 65f, 0f, 0f, s);
+            Boneco.Girar(boneco.antebracoD, -20f - amp * 60f, 0f, 0f, s);
+            Boneco.Girar(boneco.cabeca, -amp * 9f, -balanco * 7f, 0f, s);
+        }
+    }
+
+    // ==================== TIRO ====================
+    void Atirar()
+    {
+        if (Time.time < proximoTiro || Time.time < fase.inicioDoControle || NaEscada) return;
+        proximoTiro = Time.time + 0.24f;
+        if (fase.balas <= 0)
+        {
+            fase.Tocar(Sons.Vazio, 0.8f);
+            fase.Avisar("Sem balas! Corra!", 1.5f);
+            return;
+        }
+        fase.balas--;
+        fase.tiros++;
+
+        // O tiro sai do centro da tela, contando a partir da altura do jogador
+        Transform c = cam.transform;
+        Vector2 erro = Random.insideUnitCircle * Abertura * 0.022f;
+        Vector3 dir = (c.forward + c.right * erro.x + c.up * erro.y).normalized;
+        Vector3 cabeca = transform.position + Vector3.up * 1.6f;
+        Vector3 origem = c.position + c.forward * Mathf.Max(0f, Vector3.Dot(cabeca - c.position, c.forward));
+        Vector3 fim = origem + dir * 60f;
+        RaycastHit hit;
+        if (Physics.Raycast(origem, dir, out hit, 60f, Kit.TudoMenosJogador))
+        {
+            fim = hit.point;
+            Zumbi z = hit.collider.GetComponentInParent<Zumbi>();
+            if (z != null)
+            {
+                fase.acertos++;
+                UltimoAcerto = Time.time;
+                z.LevarTiro(hit.point, dir);
+            }
+            else Lasca.Soltar(fase.transform, hit.point, Kit.Cor(0xB9A07A), 6, 1.8f, 0.06f);
+        }
+
+        ultimoTiro = Time.time;
+        boneco.raiz.localRotation = Quaternion.Euler(0f, giro, 0f);
+        MostrarTiro(true);
+        risco.SetPosition(0, cano.position);
+        risco.SetPosition(1, fim);
+        recuo = 1.6f;
+        tremor = Mathf.Max(tremor, 0.35f);
+        fase.Tocar(Sons.Tiro, 0.6f);
+        fase.Barulho(transform.position, 9f);
+    }
+
+    public void Apanhar() { tremor = 1f; }
+
+    // ==================== CAMERA ====================
+    void LateUpdate()
+    {
+        if (cam == null || Time.timeScale == 0f) return;
+
+        if (fase.NoMenu) // passeio lento em volta do mapa
+        {
+            float a = Time.time * 0.07f + 3.6f;
+            Vector3 centro = new Vector3(-3f, 1f, 4f);
+            cam.transform.position = centro + new Vector3(Mathf.Cos(a) * 27f, 15f, Mathf.Sin(a) * 27f);
+            cam.transform.rotation = Quaternion.LookRotation(centro - cam.transform.position);
+            cam.fieldOfView = 55f;
+            return;
+        }
+
+        float v = vel.magnitude;
+        alturaCam = Mathf.Lerp(alturaCam, transform.position.y, Kit.Suave(14f));
+        ombro = Mathf.Lerp(ombro, mirando ? 0.55f : 0.6f, Kit.Suave(12f));
+        float querDist = mirando ? 1.9f : 3.8f;
+        cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, mirando ? 46f : v > 5.5f ? 68f : 61f, Kit.Suave(10f));
+
+        Quaternion rot = Quaternion.Euler(inclinacao - recuo, giro, 0f);
+        Vector3 cabeca = new Vector3(transform.position.x, alturaCam + 1.62f, transform.position.z);
+        Vector3 lado = rot * Vector3.right, tras = rot * Vector3.back;
+
+        // Primeiro o ombro, depois a distancia, sem atravessar paredes
+        RaycastHit hit;
+        float o = ombro;
+        if (Physics.SphereCast(cabeca, 0.18f, lado, out hit, ombro, Kit.SoCenario)) o = hit.distance;
+        Vector3 eixo = cabeca + lado * o;
+        if (Physics.SphereCast(eixo, 0.18f, tras, out hit, querDist, Kit.SoCenario)) querDist = hit.distance;
+        distCam = querDist < distCam ? Mathf.Lerp(distCam, querDist, Kit.Suave(30f)) : Mathf.Lerp(distCam, querDist, Kit.Suave(7f));
+        if (hit.collider != null) distCam = Mathf.Min(distCam, querDist + 0.1f);
+
+        float t = Time.time * 28f;
+        Vector3 treme = new Vector3(Mathf.PerlinNoise(t, 0f) - 0.5f, Mathf.PerlinNoise(0f, t) - 0.5f, 0f) * tremor * 2.4f;
+        cam.transform.position = eixo + tras * distCam;
+        cam.transform.rotation = rot * Quaternion.Euler(treme.x, treme.y, 0f);
+    }
+}
