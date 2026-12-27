@@ -4,8 +4,10 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Como rodar
 
-1. Abra o projeto na Unity (ou copie `Assets/Fase1.cs` para a pasta `Assets` de um projeto 3D novo).
-2. Aperte **Play**. O script monta o cenário sozinho.
+1. No Ubuntu, rode `./instalar-ubuntu.sh` para instalar o Unity Hub.
+2. No Hub, instale uma versão LTS da Unity (6 ou mais nova).
+3. Em **Projects > Add > Add project from disk**, escolha esta pasta. Se o Hub avisar que a versão é diferente, escolha a que você instalou.
+4. Abra o projeto e aperte **Play**. O script monta o cenário sozinho.
 
 ## Controles
 
