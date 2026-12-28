@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class Zumbi : MonoBehaviour
 {
-    // Azul: grande, de camiseta azul. So cai com 4 tiros de pistola (na cabeca nao vale por dois) ou 1 de doze.
+    // Azul: resistente, de camiseta azul. So cai com 4 tiros de pistola (na cabeca nao vale por dois) ou 1 de doze.
     public enum Tipo { Comum, Corredor, Azul }
 
     const float DistanciaQueEnxerga = 11f;
@@ -16,7 +16,7 @@ public class Zumbi : MonoBehaviour
     Material[] originais;
 
     int vida, dano;
-    float velocidade, tamanho;
+    float velocidade;
     bool irritado, morto, piscando;
     float fimPisca, golpe = -1f, proximoGolpe, trocarDirecao, proximoGemido, tempoMorto, passo, jeito;
     Vector3 passeio, empurrao, tombo;
@@ -32,13 +32,11 @@ public class Zumbi : MonoBehaviour
         vida = tipo == Tipo.Azul ? 4 : tipo == Tipo.Corredor ? 1 : 2;
         dano = tipo == Tipo.Azul ? 30 : 20;
         velocidade = tipo == Tipo.Azul ? 2.7f : tipo == Tipo.Corredor ? 5.2f : 3.6f;
-        tamanho = tipo == Tipo.Azul ? 1.28f : 1f; // so o azul e maior
         proximoGemido = Time.time + Random.Range(1f, 8f);
 
         gameObject.layer = Kit.CamadaZumbi;
         transform.localPosition = new Vector3(onde.x, 0.1f, onde.y);
         transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-        transform.localScale = Vector3.one * tamanho;
         corpo = gameObject.AddComponent<CharacterController>();
         corpo.height = 1.75f;
         corpo.radius = 0.38f;
@@ -83,12 +81,6 @@ public class Zumbi : MonoBehaviour
         }
         for (int i = 0; i < 3; i++) // costelas aparecendo
             Kit.Caixa(boneco.tronco, new Vector3(0.09f, 0.2f + i * 0.055f, 0.128f), new Vector3(0.13f, 0.022f, 0.03f), osso);
-        if (tipo == Tipo.Azul)
-            for (int s = -1; s <= 1; s += 2)
-            {
-                Kit.Peca(PrimitiveType.Sphere, boneco.tronco, new Vector3(s * 0.28f, 0.45f, 0f), Vector3.one * 0.27f, c.pele);
-                Kit.Peca(PrimitiveType.Sphere, boneco.tronco, new Vector3(s * 0.1f, 0.38f, 0.05f), new Vector3(0.3f, 0.3f, 0.28f), c.camisa);
-            }
         if (tipo == Tipo.Corredor)
             for (int i = 0; i < 5; i++) // cabelo espetado
                 Kit.Forma(Kit.Pinheiro(), boneco.cabeca, new Vector3(0f, 0.28f - Mathf.Abs(i - 2) * 0.01f, 0.1f - i * 0.055f), new Vector3(0.09f, 0.15f, 0.09f), escuro);
@@ -114,7 +106,7 @@ public class Zumbi : MonoBehaviour
 
         Vector3 dir;
         float vel;
-        float alcance = 1.35f + (tamanho - 1f);
+        const float alcance = 1.35f;
         if (golpe >= 0f) // preparando o golpe: da tempo de escapar
         {
             dir = ate.normalized;
@@ -158,7 +150,7 @@ public class Zumbi : MonoBehaviour
     void Animar(float vel)
     {
         float s = Kit.Suave(12f), t = Time.time + jeito;
-        passo += vel * 2.3f / tamanho * Time.deltaTime;
+        passo += vel * 2.3f * Time.deltaTime;
         boneco.Pernas(passo, Mathf.Clamp01(vel / 6f) * 0.95f, s);
 
         float manca = Mathf.Sin(passo) * Mathf.Clamp01(vel);
@@ -218,10 +210,10 @@ public class Zumbi : MonoBehaviour
     {
         if (morto) return;
         irritado = true;
-        bool cabeca = tipo != Tipo.Azul && onde.y > transform.position.y + 1.4f * tamanho;
+        bool cabeca = tipo != Tipo.Azul && onde.y > transform.position.y + 1.4f;
         vida -= tipo == Tipo.Azul && deDoze ? vida : cabeca ? 2 * forca : forca;
         dir.y = 0f;
-        empurrao = dir.normalized * (cabeca || forca > 2 ? 7f : 5f) / tamanho;
+        empurrao = dir.normalized * (cabeca || forca > 2 ? 7f : 5f);
         golpe = -1f;
         proximoGolpe = Mathf.Max(proximoGolpe, Time.time + 0.3f);
         Piscar(true);

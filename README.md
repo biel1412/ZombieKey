@@ -26,7 +26,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Fase 1: a casa vermelha
 
-- 20 balas e 8 zumbis: comum (2 tiros), corredor (1 tiro) e o grande de camiseta azul (4 tiros de pistola ou 1 de doze).
+- 20 balas e 8 zumbis: comum (2 tiros), corredor (1 tiro) e o de camiseta azul (4 tiros de pistola ou 1 de doze).
 - Tiro na cabeça vale por dois, menos no de camiseta azul.
 - Cada zumbi solta 1 moeda. A loja no telhado vende 50 de vida por 3 moedas.
 - A porta só abre com a chave.
@@ -64,7 +64,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Personagens
 
-`Assets/Resources/Jogador` e `Assets/Resources/Zumbi` guardam a malha (`malha.bytes`) e a textura (`textura.jpg`) de cada personagem, montadas a partir de imagens de frente e de costas. `Zumbi/azul.jpg` é a roupa do zumbi grande. Sem esses arquivos, o jogo usa bonecos simples.
+`Assets/Resources/Jogador` e `Assets/Resources/Zumbi` guardam a malha (`malha.bytes`) e a textura (`textura.jpg`) de cada personagem, montadas a partir de imagens de frente e de costas. `Zumbi/azul.jpg` é a roupa do zumbi de camiseta azul. Sem esses arquivos, o jogo usa bonecos simples.
 
 ## Cenário
 
