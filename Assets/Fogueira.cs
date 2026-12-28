@@ -100,7 +100,7 @@ public class Fogueira
             fumacas[i].localScale = new Vector3(i % 2 == 0 ? l : -l, l, 1f);
             tonsDaFumaca[i].color = new Color(0.55f, 0.53f, 0.55f, 0.5f * Mathf.Sin(p * Mathf.PI));
         }
-        luz.intensity = 2.4f + Mathf.Sin(t * 11f) * 0.25f + Mathf.Sin(t * 17f) * 0.2f;
+        luz.intensity = 1.8f + Mathf.Sin(t * 11f) * 0.2f + Mathf.Sin(t * 17f) * 0.15f;
     }
 
     // ---------- PECAS ----------
