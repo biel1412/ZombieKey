@@ -11,7 +11,7 @@ public abstract class Fase : MonoBehaviour
     public const int UltimaFase = 5;
     public const int VidaMaxima = 100;
     public const int CuraDoKit = 50;
-    public const float TempoDaVolta = 120f; // segundos para sair da casa e chegar ate ela, nas fases 4 e 5 juntas
+    public const float TempoDaVolta = 100f; // segundos para sair da casa e chegar ate ela, nas fases 4 e 5 juntas
 
     // ---------- O QUE CADA FASE DEFINE ----------
     public abstract int Numero { get; }
@@ -176,7 +176,7 @@ public abstract class Fase : MonoBehaviour
         Trocar(Numero, true);
     }
 
-    // Comeca a contar os 2 minutos, ou continua a contagem que ja vinha da fase anterior
+    // Comeca a contar o tempo da volta, ou continua a contagem que ja vinha da fase anterior
     protected void LigarRelogio()
     {
         if (relogio < 0f) relogio = TempoDaVolta;

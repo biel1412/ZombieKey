@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // FASE 4: a volta. O jogador sai da casa e encontra a praca da fase 2 cercada: 4 zumbis azuis e 10 vermelhos.
-// Daqui ate a amada ele tem 2 minutos. Nao precisa matar ninguem: a placa da floresta esta sempre aberta.
+// Daqui ate a amada ele tem 1 minuto e 40. Nao precisa matar ninguem: a placa da floresta esta sempre aberta.
 public class Fase4 : Fase
 {
     public override int Numero { get { return 4; } }
@@ -9,7 +9,7 @@ public class Fase4 : Fase
     public override int BalasIniciais { get { return 10; } } // so vale quando a fase e aberta direto pelo menu
     protected override bool ContinuaDaAnterior { get { return true; } }
     protected override bool SaiPelaPorta { get { return false; } }
-    protected override string AvisoInicial { get { return "Você tem 2 minutos para chegar até ela! Siga até a placa"; } }
+    protected override string AvisoInicial { get { return "Você tem 1 minuto e 40 para chegar até ela! Siga até a placa"; } }
     protected override Cenario CriarCenario() { return new Cenario2(transform, true); }
 
     protected override void ComecarDoMenu()

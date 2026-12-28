@@ -57,7 +57,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 - De volta à praça da fase 2, com a vida, as balas e o prêmio (cura ou doze) da fase 3. Aberta direto pelo menu, começa com a doze.
 - 14 zumbis: 4 de camiseta azul e 10 vermelhos. Não é preciso matar todos: a placa leva para a floresta a qualquer momento.
-- O relógio de 2 minutos começa aqui e vale para as fases 4 e 5 juntas. Se o tempo acabar, aparece "Você não chegou a tempo" e o jogo recomeça do início.
+- O relógio de 1 minuto e 40 começa aqui e vale para as fases 4 e 5 juntas. Se o tempo acabar, aparece "Você não chegou a tempo" e o jogo recomeça do início.
 - 4 caixas de 5 balas (7 para quem escolheu a cura, que só tem a pistola) e 1 kit de 50 de vida.
 
 ## Fase 5: o reencontro
