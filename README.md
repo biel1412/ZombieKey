@@ -87,7 +87,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Personagens
 
-`Assets/Resources/Jogador`, `Assets/Resources/Zumbi` e `Assets/Resources/Amada` guardam a malha (`malha.bytes`) e a textura (`textura.jpg`) de cada personagem, montadas a partir de imagens de frente e de costas. `Zumbi/azul.jpg` é a roupa do zumbi de camiseta azul, e `Amada/zumbi.jpg` é a amada transformada. Sem esses arquivos, o jogo usa bonecos simples.
+`Assets/Resources/Jogador`, `Assets/Resources/Zumbi` e `Assets/Resources/Amada` guardam a malha (`malha.bytes`) e a textura (`textura.jpg`) de cada personagem, montadas a partir de imagens de frente e de costas (o jogador e a amada também usam imagens dos dois lados). `Zumbi/azul.jpg` é a roupa do zumbi de camiseta azul, e `Amada/zumbi.jpg` é a amada transformada. Sem esses arquivos, o jogo usa bonecos simples.
 
 ## Cenário
 
