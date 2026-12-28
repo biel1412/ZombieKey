@@ -5,11 +5,11 @@ using UnityEngine;
 // Depois da escolha, a saida e pela mesma porta da entrada.
 public class Fase3 : Fase
 {
-    public const int CartuchosDaDoze = 8;
+    public static int CartuchosDaDoze { get { return Conforme(10, 8, 8); } }
 
     public override int Numero { get { return 3; } }
     public override string Nome { get { return "o laboratório"; } }
-    public override int BalasIniciais { get { return 8; } } // so vale quando a fase e aberta direto pelo menu
+    public override int BalasIniciais { get { return Conforme(10, 8, 5); } } // so vale quando a fase e aberta direto pelo menu
     protected override bool ContinuaDaAnterior { get { return true; } }
     protected override string AvisoInicial { get { return "Tem um caderno em cima da mesa..."; } }
 
@@ -25,8 +25,8 @@ public class Fase3 : Fase
     {
         Zumbi.Tipo.Comum, Zumbi.Tipo.Azul, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor
     };
-    static readonly Vector2[] caixas = { new Vector2(-5f, 1.6f), new Vector2(18.6f, -6.8f) };
-    static readonly Vector2[] kits = { new Vector2(-3.4f, -7f) };
+    static readonly Vector2[] caixas = { new Vector2(-5f, 1.6f), new Vector2(18.6f, -6.8f), new Vector2(0f, 6.6f) };
+    static readonly Vector2[] kits = { new Vector2(-3.4f, -7f), new Vector2(0f, -6.9f) };
 
     protected override Vector2 InicioJogador { get { return new Vector2(-18.2f, 4.5f); } }
     protected override float GiroInicial { get { return 176f; } }
@@ -34,8 +34,8 @@ public class Fase3 : Fase
     protected override Vector2[] Diamantes { get { return diamante; } }
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }
     protected override Zumbi.Tipo[] Tipos { get { return tipos; } }
-    protected override Vector2[] CaixasDeBalas { get { return caixas; } }
-    protected override Vector2[] KitsDeVida { get { return kits; } }
+    protected override Vector2[] CaixasDeBalas { get { return Primeiros(caixas, 3, 2, 1); } }
+    protected override Vector2[] KitsDeVida { get { return Primeiros(kits, 2, 1, 0); } }
 
     // ---------- ESTADO ----------
     Cenario3 casa;

@@ -108,7 +108,7 @@ public class Tela : MonoBehaviour
         int s = Mathf.CeilToInt(fase.Relogio);
         float l = 22 * u, x = (w - l) / 2f;
         Painel(x, 3 * u, l, 9 * u);
-        Texto(x, 3 * u, l, 9 * u, s / 60 + ":" + (s % 60).ToString("00"), 6f, s > 30 ? Creme : Vermelho, TextAnchor.MiddleCenter);
+        Texto(x, 3 * u, l, 9 * u, s / 60 + ":" + (s % 60).ToString("00"), 6f, s > 20 ? Creme : Vermelho, TextAnchor.MiddleCenter);
     }
 
     void DesenhoDaChave(float x, float y, Color c)
@@ -240,7 +240,7 @@ public class Tela : MonoBehaviour
         Texto(0, h / 2f - 4 * u, w, 12 * u, "ZombieKey", 9f, amarelo, TextAnchor.MiddleCenter);
         Texto(0, h / 2f + 11 * u, w, 6 * u, c.final, 3.4f, creme, TextAnchor.MiddleCenter);
         Texto(0, h - 19 * u, w, 5 * u, "Clique para voltar ao menu. R joga esta fase de novo", 2.7f, apagado, TextAnchor.MiddleCenter);
-        Texto(0, h - 25 * u, w, 5 * u, "Modo survive liberado! Aperte " + Fase.NumeroDoSurvive + " para jogar", 3f, new Color(Amarelo.r, Amarelo.g, Amarelo.b, apagado.a), TextAnchor.MiddleCenter);
+        Texto(0, h - 25 * u, w, 5 * u, "Aperte " + Fase.NumeroDoSurvive + " para jogar o modo survive", 3f, new Color(Amarelo.r, Amarelo.g, Amarelo.b, apagado.a), TextAnchor.MiddleCenter);
         if (c.recadoDoFinal != "") Texto(0, h - 11 * u, w, 5 * u, c.recadoDoFinal, 2.5f, apagado, TextAnchor.MiddleCenter);
     }
 
@@ -328,26 +328,57 @@ public class Tela : MonoBehaviour
         { "Botão direito", "Mirar" }, { "E", "Usar" }, { "Esc", "Pausar" }
     };
 
+    // Botoes do menu: as tres dificuldades (0 a 2) e a troca entre historia e survive.
+    // O mesmo retangulo serve para desenhar e clicar.
+    public const int BotaoDoSurvive = 3;
+    static Rect BotaoDoMenu(int i)
+    {
+        float u = Mathf.Min(Screen.height / 100f, Screen.width / 130f);
+        return i == BotaoDoSurvive ? new Rect(6 * u, 87.5f * u, 44 * u, 6.5f * u) : new Rect((6 + i * 15) * u, 33.5f * u, 14 * u, 6 * u);
+    }
+
+    // Botao do menu clicado, ou -1
+    public static int BotaoDoMenuEm(Vector2 mouse)
+    {
+        for (int i = 0; i <= BotaoDoSurvive; i++) if (BotaoDoMenu(i).Contains(mouse)) return i;
+        return -1;
+    }
+
     void Menu()
     {
         float l = 56 * u;
+        bool survive = fase.Horda > 0;
         Bloco(0, 0, l, h, new Color(0.09f, 0.07f, 0.08f, 0.82f), 0f);
-        Texto(6 * u, 10 * u, l - 10 * u, 12 * u, "ZombieKey", 8f, Creme, TextAnchor.MiddleLeft);
-        Texto(6 * u, 22 * u, l, 5 * u, fase.Horda > 0 ? "Modo survive" : "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
-        Controles(6 * u, 36 * u);
-        Botao(6 * u, 80 * u, 40 * u, "Clique para jogar");
-        Texto(6 * u, 90 * u, 40 * u, 5 * u, "1 a " + Fase.UltimaFase + " escolhe a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
-        if (fase.Horda > 0) Texto(6 * u, 27.5f * u, 46 * u, 5 * u, Fase.Recorde > 0 ? "Seu recorde: " + Fase.Recorde + " abates" : "Aguente o máximo de hordas", 2.6f, Creme, TextAnchor.MiddleLeft);
-        else if (Fase.SurviveLiberado) Texto(6 * u, 94.5f * u, 40 * u, 4 * u, Fase.NumeroDoSurvive + " joga o modo survive", 2.6f, Amarelo, TextAnchor.MiddleCenter);
-        if (fase.OpcaoDoMenu != "") Texto(6 * u, 27.5f * u, 46 * u, 5 * u, fase.OpcaoDoMenu, 2.6f, Creme, TextAnchor.MiddleLeft);
+        Texto(6 * u, 6 * u, l - 10 * u, 12 * u, "ZombieKey", 8f, Creme, TextAnchor.MiddleLeft);
+        Texto(6 * u, 17.5f * u, l, 5 * u, survive ? "Modo survive" : "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
+        string linha = !survive ? fase.OpcaoDoMenu : Fase.Recorde > 0 ? "Seu recorde: " + Fase.Recorde + " abates" : "Aguente o máximo de hordas";
+        if (linha != "") Texto(6 * u, 22.5f * u, 46 * u, 5 * u, linha, 2.6f, Creme, TextAnchor.MiddleLeft);
+
+        Texto(6 * u, 28.5f * u, 44 * u, 5 * u, "Dificuldade", 2.7f, Creme, TextAnchor.MiddleLeft);
+        for (int i = 0; i < 3; i++) Opcional(BotaoDoMenu(i), Fase.NomesDaDificuldade[i], i == (int)Fase.dificuldade);
+        int s = (int)Fase.TempoDaVolta;
+        string itens = new[] { "munição e vida normais", "pouca munição e vida", "quase nada de munição e vida" }[(int)Fase.dificuldade];
+        Texto(6 * u, 40 * u, 46 * u, 4.5f * u, survive ? "Caem " + itens : "Volta em " + s / 60 + ":" + (s % 60).ToString("00") + ", " + itens, 2.3f, Apagado, TextAnchor.MiddleLeft);
+
+        Controles(6 * u, 46 * u, 4.4f);
+        Botao(6 * u, 78 * u, 44 * u, survive ? "Clique para jogar o survive" : "Clique para jogar a história");
+        Opcional(BotaoDoMenu(BotaoDoSurvive), survive ? "Voltar para a história" : "Modo survive", false);
+        Texto(6 * u, 94.5f * u, 44 * u, 4.5f * u, "1 a " + Fase.UltimaFase + " escolhe a fase, " + Fase.NumeroDoSurvive + " abre o survive", 2.3f, Apagado, TextAnchor.MiddleCenter);
     }
 
-    void Controles(float x, float y)
+    void Opcional(Rect r, string t, bool escolhido)
+    {
+        bool mouse = r.Contains(Entrada.Mouse);
+        Bloco(r.x, r.y, r.width, r.height, escolhido ? Amarelo : new Color(1f, 1f, 1f, mouse ? 0.3f : 0.14f), 1.4f * u);
+        Texto(r.x, r.y, r.width, r.height, t, 2.7f, escolhido ? Kit.Cor(0x2A1D10) : Creme, TextAnchor.MiddleCenter, false);
+    }
+
+    void Controles(float x, float y, float passo = 5.6f)
     {
         for (int i = 0; i < Teclas.GetLength(0); i++)
         {
-            Texto(x, y + i * 5.6f * u, 25 * u, 5 * u, Teclas[i, 0], 2.7f, Creme, TextAnchor.MiddleLeft);
-            Texto(x + 26 * u, y + i * 5.6f * u, 18 * u, 5 * u, Teclas[i, 1], 2.7f, Apagado, TextAnchor.MiddleLeft);
+            Texto(x, y + i * passo * u, 25 * u, 5 * u, Teclas[i, 0], 2.7f, Creme, TextAnchor.MiddleLeft);
+            Texto(x + 26 * u, y + i * passo * u, 18 * u, 5 * u, Teclas[i, 1], 2.7f, Apagado, TextAnchor.MiddleLeft);
         }
     }
 
@@ -356,7 +387,8 @@ public class Tela : MonoBehaviour
         Bloco(0, 0, w, h, new Color(0.05f, 0.04f, 0.05f, 0.8f), 0f);
         float x = w / 2f - 22 * u;
         Texto(x, 12 * u, 44 * u, 10 * u, "Pausado", 7f, Creme, TextAnchor.MiddleLeft);
-        Controles(x, 28 * u);
+        Texto(x, 21 * u, 44 * u, 5 * u, "Dificuldade: " + Fase.NomesDaDificuldade[(int)Fase.dificuldade], 2.7f, Amarelo, TextAnchor.MiddleLeft);
+        Controles(x, 30 * u);
         Botao(x, 74 * u, 44 * u, "Clique para continuar");
         if (!fase.Vencida) Texto(x, 84 * u, 44 * u, 5 * u, fase.Horda > 0 ? "R recomeça da horda 1" : "R recomeça a fase", 2.7f, Apagado, TextAnchor.MiddleCenter);
     }
@@ -377,9 +409,10 @@ public class Tela : MonoBehaviour
         if (fase.Horda > 0)
         {
             Linha(x, 31 * u, "Horda", "" + fase.Horda);
+            Linha(x, 66 * u, "Dificuldade", Fase.NomesDaDificuldade[(int)Fase.dificuldade]);
             Linha(x, 59 * u, fase.BateuRecorde ? "Novo recorde!" : "Seu recorde", Fase.Recorde + (Fase.Recorde == 1 ? " abate" : " abates"));
-            Botao(x + 8 * u, 72 * u, 44 * u, "Aperte R para tentar de novo");
-            Texto(x + 8 * u, 82 * u, 44 * u, 5 * u, "Clique para voltar ao menu", 2.7f, Apagado, TextAnchor.MiddleCenter);
+            Botao(x + 8 * u, 75 * u, 44 * u, "Aperte R para tentar de novo");
+            Texto(x + 8 * u, 85 * u, 44 * u, 5 * u, "Clique para voltar ao menu", 2.7f, Apagado, TextAnchor.MiddleCenter);
             return;
         }
         Linha(x, 59 * u, "Balas restantes", "" + fase.balas);

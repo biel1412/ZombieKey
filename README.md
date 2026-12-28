@@ -29,39 +29,59 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 - Depois de vencer um cenário, dá para voltar a ele e ir de novo para o próximo, sempre com E: pelas portas e pela placa da praça. A vida e as balas vão junto.
 - Um cenário vencido fica sem zumbis vivos, do jeito que o jogador deixou. Os corpos ficam no chão, ensanguentados.
 
+## Dificuldade
+
+Escolhida nos botões do menu, vale para a história e para o survive. O jogo lembra a última escolha.
+
+| | Fácil | Médio | Difícil |
+| --- | --- | --- | --- |
+| Tempo da volta (fases 4 e 5) | 2:00 | 1:10 | 0:45 |
+| Fase 1: balas, caixas, kits | 16, 2, 1 | 10, 1, 0 | 9, 0, 0 |
+| Fase 2: balas, caixas, kits | 12, 7, 2 | 8, 5, 1 | 6, 2, 1 |
+| Fase 3: caixas, kits | 3, 2 | 2, 1 | 1, 0 |
+| Fase 4: caixas, kits | 5, 2 | 3, 1 | 1, 0 |
+| Fase 5: caixas, kits | 6, 2 | 4, 1 | 2, 1 |
+| Balas por caixa (fases 1 a 3) | 5 | 4 | 4 |
+| Balas por caixa na fase 4: doze, cura | 5, 8 | 4, 6 | 4, 6 |
+| Balas por caixa na fase 5: doze, cura | 6, 8 | 5, 6 | 5, 6 |
+| Cartuchos da doze na fase 3 | 10 | 8 | 8 |
+| Survive: balas e cartuchos no começo | 20 e 10 | 16 e 8 | 10 e 5 |
+| Survive: zumbis que soltam caixa, kit | 40%, 10% | 30%, 6% | 20%, 3% |
+
+Cada kit cura 50. No survive, cada caixa tem 5 balas e 2 cartuchos.
+
 ## Fase 1: a casa vermelha
 
 - Começa com a conversa dos dois na largada: ela foi mordida, e ele vai atrás da cura do dr. Martin. Clique passa a fala e Esc pula a conversa.
 - Ela espera ao lado da fogueira. Com E, dá para falar com ela.
-- 12 balas e 8 zumbis: comum (2 tiros), corredor (1 tiro) e o de camiseta azul (4 tiros de pistola ou 1 de doze).
+- 8 zumbis: comum (2 tiros), corredor (1 tiro) e o de camiseta azul (4 tiros de pistola ou 1 de doze).
 - Tiro na cabeça vale por dois, menos no de camiseta azul.
 - A porta só abre com a chave, que fica em cima de um toco. Chegue perto e aperte E para pegar.
 
 ## Fase 2: a praça
 
-- Começa ao passar pela porta da fase 1, com vida cheia e 8 balas.
+- Começa ao passar pela porta da fase 1, com vida cheia.
 - 4 chaves abrem a porta da casa: atrás da fonte, dentro da piscina, atrás do pinheiro e na frente do prédio.
-- 11 zumbis (2 de camiseta azul), 5 caixas de 4 balas (20 no total) e 1 kit de 50 de vida.
+- 11 zumbis (2 de camiseta azul).
 - No menu, as teclas 1 a 5 escolhem a fase.
 
 ## Fase 3: a casa e o laboratório
 
-- Começa com a vida e as balas que sobraram da fase 2. Aberta direto pelo menu, começa com 8 balas e vida cheia.
+- Começa com a vida e as balas que sobraram da fase 2. Aberta direto pelo menu, começa com vida cheia.
 - O caderno na mesa conta a história e traz o código da porta do laboratório, que muda a cada partida.
-- O diamante no quarto abre só uma das duas prateleiras: a cura ou a doze com 8 cartuchos.
+- O diamante no quarto abre só uma das duas prateleiras: a cura ou a doze.
 - Depois da escolha, ele sai pela mesma porta da entrada. A escolha fica guardada em `Fase.premio` para as próximas fases.
-- 6 zumbis (1 de camiseta azul), 2 caixas de 4 balas e 1 kit de 50 de vida.
+- 6 zumbis (1 de camiseta azul).
 
 ## Fase 4: a volta
 
 - De volta à praça da fase 2, com a vida, as balas e o prêmio (cura ou doze) da fase 3. Aberta direto pelo menu, começa com a doze.
 - 14 zumbis: 4 de camiseta azul e 10 vermelhos. Não é preciso matar todos: a placa leva para a floresta a qualquer momento.
-- O relógio de 1 minuto começa aqui e vale para as fases 4 e 5 juntas. Se o tempo acabar, aparece "Você não chegou a tempo" e o jogo recomeça do início.
-- 3 caixas de 4 balas (6 para quem escolheu a cura, que só tem a pistola) e 1 kit de 50 de vida.
+- O relógio começa aqui e vale para as fases 4 e 5 juntas. Se o tempo acabar, aparece "Você não chegou a tempo" e o jogo recomeça do início.
 
 ## Fase 5: o reencontro
 
-- De volta à floresta da fase 1, da casa até a largada. São 11 zumbis: 4 de camiseta azul e 7 vermelhos, com 4 caixas de 5 balas (6 com a cura) e 1 kit.
+- De volta à floresta da fase 1, da casa até a largada. São 11 zumbis: 4 de camiseta azul e 7 vermelhos.
 - Chegar perto da fogueira antes do tempo acabar começa a cena final, mesmo com zumbis vivos. Quem morre aqui recomeça a fase com o tempo que tinha ao entrar. Ela já virou zumbi.
 - Com a cura: ela volta ao normal, os dois se abraçam e a câmera sobe para o céu.
 - Sem a cura, ou se ele escolher matar: depois aparecem "Se matar" e "Se render".
@@ -69,11 +89,11 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Modo survive
 
-- Libera quando a história termina, em qualquer final, e continua liberado nas próximas vezes. No menu, a tecla 6 abre o modo.
+- É opcional e fica sempre no menu, no botão "Modo survive" ou na tecla 6.
 - Hordas sem fim na praça da fase 2: 5 zumbis na primeira, 10 na segunda, 15 na terceira e assim por diante. A partir da 3ª, alguns são de camiseta azul.
-- Começa com vida cheia, a pistola (16 balas) e a doze (8 cartuchos).
-- Balas e kits só caem dos zumbis, ao acaso: 30% soltam uma caixa (5 balas e 2 cartuchos) e 6% soltam um kit de 50 de vida. Quem está quase sem munição tem mais sorte.
-- A pontuação é o total de abates. O recorde fica guardado no computador.
+- Começa com vida cheia, a pistola e a doze.
+- Balas e kits só caem dos zumbis, ao acaso. A dificuldade muda a chance. Quem está quase sem munição tem mais sorte.
+- A pontuação é o total de abates. O recorde de cada dificuldade fica guardado no computador.
 - No máximo 16 zumbis vivos ao mesmo tempo. Os outros da horda entram conforme eles caem.
 
 ## Arquivos em `Assets`

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// MODO SURVIVE: hordas sem fim na praca da fase 2. Libera quando o jogador termina a historia.
+// MODO SURVIVE: hordas sem fim na praca da fase 2. Fica no menu, separado da historia.
 // A primeira tem 5 zumbis e cada uma tem 5 a mais que a anterior. Balas e kits so caem dos zumbis, ao acaso.
 public class Survive : Fase
 {
@@ -10,17 +10,18 @@ public class Survive : Fase
     const int MaximoVivos = 16;         // os outros entram conforme estes caem, para o jogo nao ficar pesado
     const int MaximoDeCorpos = 20;
     const float Descanso = 6f;          // segundos entre uma horda e outra
-    const float ChanceDeBalas = 0.3f, ChanceDeKit = 0.06f;
+    static float ChanceDeBalas { get { return Conforme(0.4f, 0.3f, 0.2f); } }
+    static float ChanceDeKit { get { return Conforme(0.1f, 0.06f, 0.03f); } }
 
     public override int Numero { get { return NumeroDoSurvive; } }
     public override string Nome { get { return "modo survive"; } }
-    public override int BalasIniciais { get { return 16; } }
+    public override int BalasIniciais { get { return Conforme(20, 16, 10); } }
     protected override int BalasPorCaixa { get { return 5; } }
     protected override int CartuchosPorCaixa { get { return 2; } }
     protected override bool SaiPelaPorta { get { return false; } }
     protected override string AvisoInicial { get { return "Sobreviva às hordas!"; } }
     protected override Cenario CriarCenario() { return new Cenario2(transform, true); }
-    protected override void ComecarDoMenu() { cartuchos = 8; }
+    protected override void ComecarDoMenu() { cartuchos = Conforme(10, 8, 5); }
     protected override void AoMontar() { jogador.GanharDoze(0); }
 
     static readonly Vector2[] nenhum = new Vector2[0];

@@ -5,7 +5,7 @@ public class Fase1 : Fase
 {
     public override int Numero { get { return 1; } }
     public override string Nome { get { return "a casa vermelha"; } }
-    public override int BalasIniciais { get { return 12; } }
+    public override int BalasIniciais { get { return Conforme(16, 10, 9); } }
     protected override string AvisoInicial { get { return "Siga a trilha e ache a chave"; } }
     protected override Cenario CriarCenario() { return new Cenario1(transform); }
 
@@ -27,6 +27,10 @@ public class Fase1 : Fase
     protected override Vector2[] PosChaves { get { return chavesNoMapa; } }
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }
     protected override Zumbi.Tipo[] Tipos { get { return tipos; } }
+    static readonly Vector2[] caixas = { new Vector2(-4f, -7f), new Vector2(6.4f, 3f) };
+    static readonly Vector2[] kits = { new Vector2(7.4f, -10.4f) };
+    protected override Vector2[] CaixasDeBalas { get { return Primeiros(caixas, 2, 1, 0); } }
+    protected override Vector2[] KitsDeVida { get { return Primeiros(kits, 1, 0, 0); } }
 
     // ---------- A CONVERSA DA LARGADA ----------
     // Onde os dois conversam, ao lado da fogueira. A fase 5 volta para o mesmo lugar.

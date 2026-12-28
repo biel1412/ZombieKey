@@ -12,7 +12,29 @@ public abstract class Fase : MonoBehaviour
     public const int NumeroDoSurvive = 6; // tecla do modo survive no menu
     public const int VidaMaxima = 100;
     public const int CuraDoKit = 50;
-    public const float TempoDaVolta = 60f; // segundos para sair da casa e chegar ate ela, nas fases 4 e 5 juntas
+
+    // ---------- DIFICULDADE (escolhida no menu) ----------
+    public enum Dificuldade { Facil, Medio, Dificil }
+    public static readonly string[] NomesDaDificuldade = { "Fácil", "Médio", "Difícil" };
+    public static Dificuldade dificuldade
+    {
+        get { return (Dificuldade)PlayerPrefs.GetInt("dificuldade", (int)Dificuldade.Medio); }
+        private set { PlayerPrefs.SetInt("dificuldade", (int)value); PlayerPrefs.Save(); }
+    }
+    protected static T Conforme<T>(T facil, T medio, T dificil)
+    {
+        return dificuldade == Dificuldade.Facil ? facil : dificuldade == Dificuldade.Medio ? medio : dificil;
+    }
+    // Os mapas listam primeiro os itens que aparecem ate no dificil
+    protected static Vector2[] Primeiros(Vector2[] lugares, int facil, int medio, int dificil)
+    {
+        Vector2[] so = new Vector2[Conforme(facil, medio, dificil)];
+        System.Array.Copy(lugares, so, so.Length);
+        return so;
+    }
+    // Segundos para sair da casa e chegar ate ela, nas fases 4 e 5 juntas
+    public static float TempoDaVolta { get { return Conforme(120f, 70f, 45f); } }
+    protected static string TempoPorExtenso { get { return Conforme("2 minutos", "1 minuto e 10 segundos", "45 segundos"); } }
 
     // ---------- O QUE CADA FASE DEFINE ----------
     public abstract int Numero { get; }
@@ -24,7 +46,7 @@ public abstract class Fase : MonoBehaviour
     protected abstract Vector2[] PosZumbis { get; }
     protected abstract Zumbi.Tipo[] Tipos { get; }
     protected virtual Vector2[] CaixasDeBalas { get { return new Vector2[0]; } }
-    protected virtual int BalasPorCaixa { get { return 4; } }
+    protected virtual int BalasPorCaixa { get { return Conforme(5, 4, 4); } }
     protected virtual int CartuchosPorCaixa { get { return 0; } }
     protected virtual Vector2[] KitsDeVida { get { return new Vector2[0]; } }
     protected abstract Cenario CriarCenario();
@@ -88,17 +110,11 @@ public abstract class Fase : MonoBehaviour
     protected virtual void AoMatar(Vector3 onde) { }
 
     // ---------- GUARDADO NO COMPUTADOR ----------
-    public static bool SurviveLiberado { get { return PlayerPrefs.GetInt("survive", 0) == 1; } }
-    static void LiberarSurvive()
-    {
-        if (SurviveLiberado) return;
-        PlayerPrefs.SetInt("survive", 1);
-        PlayerPrefs.Save();
-    }
-    public static int Recorde { get { return PlayerPrefs.GetInt("recorde", 0); } } // mais zumbis abatidos em uma partida
+    public static int Recorde { get { return PlayerPrefs.GetInt(ChaveDoRecorde, 0); } } // mais zumbis abatidos em uma partida, em cada dificuldade
+    static string ChaveDoRecorde { get { return Conforme("recorde facil", "recorde", "recorde dificil"); } }
     protected static void GuardarRecorde(int abates)
     {
-        if (abates > Recorde) PlayerPrefs.SetInt("recorde", abates);
+        if (abates > Recorde) PlayerPrefs.SetInt(ChaveDoRecorde, abates);
     }
 
     // ---------- O QUE PASSA DE UMA FASE PARA A OUTRA ----------
@@ -292,6 +308,7 @@ public abstract class Fase : MonoBehaviour
 
         estado = Estado.Menu;
         if (pularMenu) Entrar();
+        else TravarMouse(false); // o menu tem botoes
         if (Vencida) Avisar("Está tudo quieto por aqui", 2.5f);
     }
 
@@ -315,6 +332,19 @@ public abstract class Fase : MonoBehaviour
         comecou = true;
         Avisar(AvisoInicial, 4f);
         AoComecar();
+    }
+
+    // Os botoes trocam o jogo escolhido. Clicar no resto da tela comeca.
+    void CliqueNoMenu()
+    {
+        int botao = Tela.BotaoDoMenuEm(Entrada.Mouse);
+        if (botao == Tela.BotaoDoSurvive) Trocar(Horda > 0 ? 1 : NumeroDoSurvive, false);
+        else if (botao < 0) Entrar();
+        else if (botao != (int)dificuldade)
+        {
+            dificuldade = (Dificuldade)botao;
+            Trocar(Numero, false); // monta o mapa de novo, com os itens dessa dificuldade
+        }
     }
 
     // Tira o controle do jogador. Quem chama coloca os passos em "cena".
@@ -345,7 +375,7 @@ public abstract class Fase : MonoBehaviour
         switch (estado)
         {
             case Estado.Menu:
-                if (Entrada.Atirar) Entrar();
+                if (Entrada.Atirar) CliqueNoMenu();
                 else if (Entrada.Fase == Numero && OpcaoDoMenu != "")
                 {
                     TrocarOpcaoDoMenu();
@@ -360,7 +390,6 @@ public abstract class Fase : MonoBehaviour
                 cena.Atualizar();
                 if (!cena.TemFinal || Time.time < cena.inicioDoFinal + 2f) break;
                 TravarMouse(false);
-                LiberarSurvive();
                 if (Entrada.Reiniciar) Recomecar();
                 else if (Entrada.Fase == NumeroDoSurvive) { Zerar(); Trocar(NumeroDoSurvive, true); }
                 else if (Entrada.Atirar) Trocar(1, false);
