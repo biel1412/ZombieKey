@@ -84,19 +84,13 @@ public class Tela : MonoBehaviour
         }
     }
 
-    // Moedas e chaves, ou o que o jogador carrega nas fases sem chaves
+    // Chaves, ou o que o jogador carrega nas fases sem chaves
     void Bolsa()
     {
         if (fase.TotalChaves == 0 && fase.Bolsa == "") return;
-        float lado = 27 * u, x = w - lado - 3 * u, y = 3 * u;
+        float lado = (fase.TotalChaves == 1 ? 9f : 27f) * u, x = w - lado - 3 * u, y = 3 * u;
         Painel(x, y, lado, 6.5f * u);
         float cx = x + 2 * u;
-        if (fase.UsaMoedas)
-        {
-            Bloco(cx, y + 1.75f * u, 3 * u, 3 * u, Amarelo, 1.5f * u);
-            Texto(x + 6.2f * u, y, 6 * u, 6.5f * u, "" + fase.moedas, 3.2f, Creme, TextAnchor.MiddleLeft);
-            cx = x + lado - (2f + fase.TotalChaves * 5.6f) * u;
-        }
         if (fase.TotalChaves == 0) Texto(x, y, lado, 6.5f * u, fase.Bolsa, 2.7f, Amarelo, TextAnchor.MiddleCenter);
         for (int i = 0; i < fase.TotalChaves; i++) DesenhoDaChave(cx + i * 5.9f * u, y + 2f * u, i < fase.chaves ? Amarelo : new Color(1f, 1f, 1f, 0.2f));
     }

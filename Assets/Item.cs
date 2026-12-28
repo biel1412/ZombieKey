@@ -11,7 +11,7 @@ public class Item : MonoBehaviour
 
     public static Item Criar(Transform pai, Tipo tipo, Vector2 onde)
     {
-        float y = tipo == Tipo.Chave ? 1.25f : tipo == Tipo.Diamante ? 1.2f : 0.75f;
+        float y = tipo == Tipo.Chave ? 0.642f : tipo == Tipo.Diamante ? 1.2f : 0.75f;
         Transform t = Kit.Grupo(tipo.ToString(), pai, new Vector3(onde.x, y, onde.y));
         Item it = t.gameObject.AddComponent<Item>();
         it.tipo = tipo;
@@ -25,6 +25,7 @@ public class Item : MonoBehaviour
 
     void Update()
     {
+        if (tipo == Tipo.Chave) return; // fica parada em cima do toco
         transform.Rotate(0f, 80f * Time.deltaTime, 0f, Space.World);
         Vector3 p = transform.localPosition;
         p.y = altura + Mathf.Sin(Time.time * 2.2f + p.x) * 0.07f;
@@ -39,17 +40,18 @@ public class Item : MonoBehaviour
             .GetComponent<Renderer>().sharedMaterial = Pele.Mat("casca", Color.white) ?? Kit.Mat(Kit.Cor(0x4F321D));
         Kit.Peca(PrimitiveType.Cylinder, pai, p + Vector3.up * 0.61f, new Vector3(0.8f, 0.02f, 0.8f), Kit.Cor(0xB08A5C));
 
-        Transform t = transform;
-        for (int i = 0; i < 10; i++) // argola
+        // Deitada no toco, cada uma virada para um lado
+        transform.localRotation = Quaternion.Euler(0f, p.x * 47f + p.z * 31f, 0f);
+        Modelo m = Modelo.Carregar("Chave");
+        if (m != null) Kit.Forma(m.malha, transform, Vector3.zero, Vector3.one, Color.white).GetComponent<Renderer>().sharedMaterial = m.Pele(Color.white);
+        else
         {
-            float a = i * Mathf.PI / 5f;
-            Kit.Caixa(t, new Vector3(Mathf.Cos(a) * 0.17f, 0.32f + Mathf.Sin(a) * 0.17f, 0f), new Vector3(0.07f, 0.13f, 0.07f), Cor, false, 0.7f)
-                .transform.localRotation = Quaternion.Euler(0f, 0f, i * 36f);
+            Kit.Caixa(transform, Vector3.zero, new Vector3(0.5f, 0.03f, 0.04f), Cor);
+            Kit.Caixa(transform, new Vector3(-0.2f, 0f, 0f), new Vector3(0.14f, 0.03f, 0.18f), Cor);
+            Kit.Caixa(transform, new Vector3(0.18f, 0f, -0.06f), new Vector3(0.1f, 0.03f, 0.1f), Cor);
         }
-        Kit.Caixa(t, new Vector3(0f, -0.12f, 0f), new Vector3(0.07f, 0.56f, 0.07f), Cor, false, 0.7f);
-        Kit.Caixa(t, new Vector3(0.1f, -0.36f, 0f), new Vector3(0.17f, 0.07f, 0.07f), Cor, false, 0.7f);
-        Kit.Caixa(t, new Vector3(0.08f, -0.24f, 0f), new Vector3(0.13f, 0.07f, 0.07f), Cor, false, 0.7f);
-        Kit.Luz(t, Vector3.zero, Cor, 5f, 2f);
+        // Luz fraca, para dar para achar de longe
+        Kit.Luz(transform, Vector3.up * 1.3f, Kit.Cor(0xFFD890), 4f, 0.7f);
     }
 
     void CaixaDeBalas()

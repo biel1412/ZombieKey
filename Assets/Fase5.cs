@@ -10,7 +10,7 @@ public class Fase5 : Fase
 
     public override int Numero { get { return 5; } }
     public override string Nome { get { return "o reencontro"; } }
-    public override int BalasIniciais { get { return 15; } } // so vale quando a fase e aberta direto pelo menu
+    public override int BalasIniciais { get { return 10; } } // so vale quando a fase e aberta direto pelo menu
     protected override bool ContinuaDaAnterior { get { return true; } }
     protected override bool SaiPelaPorta { get { return false; } }
     protected override string AvisoInicial { get { return "Volte até a fogueira. Ela está esperando"; } }
@@ -53,7 +53,7 @@ public class Fase5 : Fase
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }
     protected override Zumbi.Tipo[] Tipos { get { return tipos; } }
     protected override Vector2[] CaixasDeBalas { get { return caixas; } }
-    protected override int BalasPorCaixa { get { return premio == Premio.Cura ? 7 : 5; } } // quem tem a cura so tem a pistola
+    protected override int BalasPorCaixa { get { return premio == Premio.Cura ? 6 : 5; } } // quem tem a cura so tem a pistola
     protected override Vector2[] KitsDeVida { get { return kits; } }
     public override string Bolsa { get { return premio == Premio.Cura ? "A cura" : premio == Premio.Doze ? "A doze" : ""; } }
 

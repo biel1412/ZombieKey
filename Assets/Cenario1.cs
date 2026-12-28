@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// FASE 1: floresta, casa vermelha e a loja no telhado.
+// FASE 1: floresta, casa vermelha e a loja fechada no telhado (so enfeite).
 public class Cenario1 : Cenario
 {
     const float CasaEsq = -20f, CasaDir = -5f, CasaFrente = 14f, CasaFundo = 22f, Teto = 4f;

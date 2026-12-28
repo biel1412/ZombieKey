@@ -11,7 +11,7 @@ public abstract class Fase : MonoBehaviour
     public const int UltimaFase = 5;
     public const int VidaMaxima = 100;
     public const int CuraDoKit = 50;
-    public const float TempoDaVolta = 100f; // segundos para sair da casa e chegar ate ela, nas fases 4 e 5 juntas
+    public const float TempoDaVolta = 60f; // segundos para sair da casa e chegar ate ela, nas fases 4 e 5 juntas
 
     // ---------- O QUE CADA FASE DEFINE ----------
     public abstract int Numero { get; }
@@ -23,12 +23,11 @@ public abstract class Fase : MonoBehaviour
     protected abstract Vector2[] PosZumbis { get; }
     protected abstract Zumbi.Tipo[] Tipos { get; }
     protected virtual Vector2[] CaixasDeBalas { get { return new Vector2[0]; } }
-    protected virtual int BalasPorCaixa { get { return 5; } }
+    protected virtual int BalasPorCaixa { get { return 4; } }
     protected virtual Vector2[] KitsDeVida { get { return new Vector2[0]; } }
     protected abstract Cenario CriarCenario();
     protected abstract string AvisoInicial { get; }
-    public virtual bool UsaMoedas { get { return false; } }
-    // Lugar especial da fase, como a loja: texto da dica e o que acontece ao apertar E
+    // Lugar especial da fase, como a amada: texto da dica e o que acontece ao apertar E
     protected virtual string DicaExtra { get { return ""; } }
     protected virtual void UsarExtra() { }
 
@@ -47,9 +46,8 @@ public abstract class Fase : MonoBehaviour
     protected virtual Vector3 LugarDaIda { get { return cenario.posPorta; } }
     // Onde o jogador aparece se o cenario anterior ainda nao tinha sido aberto (fase escolhida no menu)
     protected virtual Vector2 InicioDaVisita { get { return InicioJogador; } }
-    // Chamados a cada quadro de jogo e a cada zumbi derrotado
+    // Chamado a cada quadro de jogo
     protected virtual void AoJogar() { }
-    protected virtual void AoMorrerZumbi() { }
     // Chamados quando a fase fica pronta e quando o jogador sai do menu pela primeira vez
     protected virtual void AoMontar() { }
     protected virtual void AoComecar() { }
@@ -100,7 +98,7 @@ public abstract class Fase : MonoBehaviour
     public bool Vencida { get; private set; }
     AudioSource vento;
 
-    [System.NonSerialized] public int vida = VidaMaxima, balas, cartuchos, chaves, moedas, tiros, acertos, mortos;
+    [System.NonSerialized] public int vida = VidaMaxima, balas, cartuchos, chaves, tiros, acertos, mortos;
     [System.NonSerialized] public float tempo, inicioDoControle, fimDoDano, fimDoAviso, fimDaPartida;
     [System.NonSerialized] public string aviso = "";
     [System.NonSerialized] public Jogador jogador;
@@ -111,7 +109,6 @@ public abstract class Fase : MonoBehaviour
     bool comecou;
     readonly List<Item> itens = new List<Item>();
     AudioSource som;
-    readonly List<Transform> moedasNoChao = new List<Transform>();
 
     public bool NoMenu { get { return estado == Estado.Menu; } }
     public bool Jogando { get { return estado == Estado.Jogando; } }
@@ -391,27 +388,21 @@ public abstract class Fase : MonoBehaviour
         TravarMouse(false);
     }
 
-    // ==================== ITENS, PORTA E LOJA ====================
+    // ==================== ITENS E PORTA ====================
     void PegarItens()
     {
         Vector3 p = jogador.transform.position;
         for (int i = itens.Count - 1; i >= 0; i--)
         {
             Item it = itens[i];
+            if (it.tipo == Item.Tipo.Chave) continue; // essa e pega com E
             if (Vector3.Distance(it.transform.position, p + Vector3.up) > 1.6f) continue;
             if (it.tipo == Item.Tipo.Vida && vida >= VidaMaxima)
             {
                 if (Time.time > fimDoAviso) Avisar("Sua vida já está cheia. Volte depois!", 1f);
                 continue;
             }
-            if (it.tipo == Item.Tipo.Chave)
-            {
-                chaves++;
-                cenario.AoPegarChave(chaves);
-                Tocar(Sons.Chave, 1f);
-                Avisar(TotalChaves == 1 ? "Você achou a chave!" : TemChaves ? "Você tem todas as chaves! Vá até a porta." : "Chave " + chaves + " de " + TotalChaves, 3f);
-            }
-            else if (it.tipo == Item.Tipo.Diamante)
+            if (it.tipo == Item.Tipo.Diamante)
             {
                 Tocar(Sons.Chave, 1f);
                 AoPegarDiamante();
@@ -432,19 +423,30 @@ public abstract class Fase : MonoBehaviour
             itens.RemoveAt(i);
             Destroy(it.gameObject);
         }
-        for (int i = moedasNoChao.Count - 1; i >= 0; i--)
+    }
+
+    // A chave ao alcance da mao, ou null
+    Item ChavePerto
+    {
+        get
         {
-            Transform m = moedasNoChao[i];
-            m.Rotate(0f, 200f * Time.deltaTime, 0f, Space.World);
-            Vector3 alvo = p + Vector3.up * 0.8f;
-            float d = Vector3.Distance(m.position, alvo);
-            if (d < 3f) m.position = Vector3.MoveTowards(m.position, alvo, (3.5f - d) * 5f * Time.deltaTime); // a moeda vem ate voce
-            if (d > 0.7f) continue;
-            moedas++;
-            Tocar(Sons.Moeda, 0.8f);
-            moedasNoChao.RemoveAt(i);
-            Destroy(m.gameObject);
+            foreach (Item it in itens)
+            {
+                Vector3 d = it.transform.position - jogador.transform.position;
+                if (it.tipo == Item.Tipo.Chave && Mathf.Abs(d.y) < 2f && new Vector2(d.x, d.z).magnitude < 1.8f) return it;
+            }
+            return null;
         }
+    }
+
+    void PegarChave(Item it)
+    {
+        chaves++;
+        cenario.AoPegarChave(chaves);
+        Tocar(Sons.Chave, 1f);
+        Avisar(TotalChaves == 1 ? "Você achou a chave!" : TemChaves ? "Você tem todas as chaves! Vá até a porta." : "Chave " + chaves + " de " + TotalChaves, 3f);
+        itens.Remove(it);
+        Destroy(it.gameObject);
     }
 
     bool PertoDaPorta { get { return SaiPelaPorta && Vector3.Distance(jogador.transform.position, cenario.posPorta) < 2.3f; } }
@@ -463,12 +465,14 @@ public abstract class Fase : MonoBehaviour
     {
         get
         {
-            return PertoDaVolta ? TextoDaVolta : PertoDaIda ? TextoDaIda : PertoDaPorta ? DicaDaSaida : DicaExtra;
+            return ChavePerto != null ? "Pegar a chave" : PertoDaVolta ? TextoDaVolta : PertoDaIda ? TextoDaIda : PertoDaPorta ? DicaDaSaida : DicaExtra;
         }
     }
 
     void Usar()
     {
+        Item chave = ChavePerto;
+        if (chave != null) { PegarChave(chave); return; }
         if (PertoDaVolta || PertoDaIda)
         {
             Tocar(Sons.Passo, 1f);
@@ -503,13 +507,6 @@ public abstract class Fase : MonoBehaviour
     public void MorreuZumbi(Vector3 onde)
     {
         mortos++;
-        AoMorrerZumbi();
-        if (!UsaMoedas) return;
-        GameObject m = Kit.Peca(PrimitiveType.Cylinder, transform, new Vector3(onde.x, 0.7f, onde.z),
-                                new Vector3(0.45f, 0.04f, 0.45f), Kit.Cor(0xFFCB3D), false, 0.6f);
-        m.name = "Moeda";
-        m.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-        moedasNoChao.Add(m.transform);
     }
 
     // ==================== AVISOS E SOM ====================

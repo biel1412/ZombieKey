@@ -1,15 +1,15 @@
 using UnityEngine;
 
 // FASE 4: a volta. O jogador sai da casa e encontra a praca da fase 2 cercada: 4 zumbis azuis e 10 vermelhos.
-// Daqui ate a amada ele tem 1 minuto e 40. Nao precisa matar ninguem: a placa da floresta esta sempre aberta.
+// Daqui ate a amada ele tem 1 minuto. Nao precisa matar ninguem: a placa da floresta esta sempre aberta.
 public class Fase4 : Fase
 {
     public override int Numero { get { return 4; } }
     public override string Nome { get { return "a volta"; } }
-    public override int BalasIniciais { get { return 10; } } // so vale quando a fase e aberta direto pelo menu
+    public override int BalasIniciais { get { return 8; } } // so vale quando a fase e aberta direto pelo menu
     protected override bool ContinuaDaAnterior { get { return true; } }
     protected override bool SaiPelaPorta { get { return false; } }
-    protected override string AvisoInicial { get { return "Você tem 1 minuto e 40 para chegar até ela! Siga até a placa"; } }
+    protected override string AvisoInicial { get { return "Você tem 1 minuto para chegar até ela! Siga até a placa"; } }
     protected override Cenario CriarCenario() { return new Cenario2(transform, true); }
 
     protected override void ComecarDoMenu()
@@ -45,7 +45,7 @@ public class Fase4 : Fase
         Zumbi.Tipo.Comum, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Comum,
         Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum
     };
-    static readonly Vector2[] caixas = { new Vector2(-9.4f, 6.6f), new Vector2(4.6f, 0.4f), new Vector2(-6f, -15.4f), new Vector2(18.6f, -0.8f) };
+    static readonly Vector2[] caixas = { new Vector2(-9.4f, 6.6f), new Vector2(4.6f, 0.4f), new Vector2(-6f, -15.4f) };
     static readonly Vector2[] kits = { new Vector2(4.6f, -9f) };
 
     protected override Vector2 InicioJogador { get { return new Vector2(-12.7f, 7.6f); } } // ao pe da escada da casa
@@ -53,7 +53,7 @@ public class Fase4 : Fase
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }
     protected override Zumbi.Tipo[] Tipos { get { return tipos; } }
     protected override Vector2[] CaixasDeBalas { get { return caixas; } }
-    protected override int BalasPorCaixa { get { return premio == Premio.Cura ? 7 : 5; } } // quem tem a cura so tem a pistola
+    protected override int BalasPorCaixa { get { return premio == Premio.Cura ? 6 : 4; } } // quem tem a cura so tem a pistola
     protected override Vector2[] KitsDeVida { get { return kits; } }
 
     public override string Bolsa { get { return premio == Premio.Cura ? "A cura" : premio == Premio.Doze ? "A doze" : ""; } }

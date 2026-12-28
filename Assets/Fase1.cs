@@ -3,12 +3,9 @@ using UnityEngine;
 // FASE 1: a casa vermelha. Ache a chave e abra a porta.
 public class Fase1 : Fase
 {
-    public const int PrecoDaVida = 4; // moedas
-
     public override int Numero { get { return 1; } }
     public override string Nome { get { return "a casa vermelha"; } }
-    public override int BalasIniciais { get { return 16; } }
-    public override bool UsaMoedas { get { return true; } }
+    public override int BalasIniciais { get { return 12; } }
     protected override string AvisoInicial { get { return "Siga a trilha e ache a chave"; } }
     protected override Cenario CriarCenario() { return new Cenario1(transform); }
 
@@ -64,36 +61,19 @@ public class Fase1 : Fase
     void Ela(string texto) { cena.Falar("ELA", texto, () => cena.PorCimaDoOmbro(LugarDele, LugarDela, 1f)); }
     void Ele(string texto) { cena.Falar("ELE", texto, () => cena.PorCimaDoOmbro(LugarDela, LugarDele, -1f)); }
 
-    // ---------- LOJA NO TELHADO ----------
+    // ---------- FALAR COM ELA ----------
     bool PertoDela { get { return Vector3.Distance(jogador.transform.position, amada.transform.position) < 1.5f; } }
-    bool PertoDaLoja { get { return Vector3.Distance(jogador.transform.position, Cenario1.PosLoja) < 2.8f; } }
 
-    protected override string DicaExtra
-    {
-        get { return PertoDela ? "Falar com ela" : PertoDaLoja ? "Comprar +" + CuraDoKit + " de vida por " + PrecoDaVida + " moedas" : ""; }
-    }
+    protected override string DicaExtra { get { return PertoDela ? "Falar com ela" : ""; } }
 
     protected override void UsarExtra()
     {
-        if (PertoDela)
-        {
-            ComecarCena();
-            Vector3 aqui = jogador.transform.position;
-            amada.OlharPara(aqui, 1f);
-            jogador.Posicionar(aqui, LugarDela, Jogador.Pose.Parado);
-            cena.Falar("ELA", "Eu confio em você, sei que vai conseguir.", () => cena.PorCimaDoOmbro(aqui, LugarDela, 1f));
-            cena.Fazer(SairDaCena);
-            return;
-        }
-        if (!PertoDaLoja) return;
-        if (vida >= VidaMaxima) Avisar("Sua vida já está cheia", 2f);
-        else if (moedas < PrecoDaVida) Avisar("Faltam moedas. Zumbis derrubam moedas!", 2.5f);
-        else
-        {
-            moedas -= PrecoDaVida;
-            vida = Mathf.Min(VidaMaxima, vida + CuraDoKit);
-            Tocar(Sons.Cura, 1f);
-            Avisar("Vida recuperada!", 2f);
-        }
+        if (!PertoDela) return;
+        ComecarCena();
+        Vector3 aqui = jogador.transform.position;
+        amada.OlharPara(aqui, 1f);
+        jogador.Posicionar(aqui, LugarDela, Jogador.Pose.Parado);
+        cena.Falar("ELA", "Eu confio em você, sei que vai conseguir.", () => cena.PorCimaDoOmbro(aqui, LugarDela, 1f));
+        cena.Fazer(SairDaCena);
     }
 }

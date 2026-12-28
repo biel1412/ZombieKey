@@ -58,7 +58,7 @@ public class Modelo
             malha.vertices = v;
             malha.normals = n;
             malha.uv = uv;
-            malha.boneWeights = pesos;
+            if (nj > 1) malha.boneWeights = pesos; // objetos, como a chave, nao tem esqueleto
             malha.triangles = t;
             malha.RecalculateBounds();
         }

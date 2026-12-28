@@ -5,11 +5,11 @@ using UnityEngine;
 // Depois da escolha, a saida e pela mesma porta da entrada.
 public class Fase3 : Fase
 {
-    public const int CartuchosDaDoze = 10;
+    public const int CartuchosDaDoze = 8;
 
     public override int Numero { get { return 3; } }
     public override string Nome { get { return "o laboratório"; } }
-    public override int BalasIniciais { get { return 10; } } // so vale quando a fase e aberta direto pelo menu
+    public override int BalasIniciais { get { return 8; } } // so vale quando a fase e aberta direto pelo menu
     protected override bool ContinuaDaAnterior { get { return true; } }
     protected override string AvisoInicial { get { return "Tem um caderno em cima da mesa..."; } }
 

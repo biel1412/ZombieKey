@@ -5,7 +5,7 @@ public class Fase2 : Fase
 {
     public override int Numero { get { return 2; } }
     public override string Nome { get { return "a praça"; } }
-    public override int BalasIniciais { get { return 10; } }
+    public override int BalasIniciais { get { return 8; } }
     protected override string AvisoInicial { get { return "Ache as 4 chaves da casa"; } }
     protected override Cenario CriarCenario() { return new Cenario2(transform); }
 
@@ -38,7 +38,7 @@ public class Fase2 : Fase
         Zumbi.Tipo.Comum, Zumbi.Tipo.Azul, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor,
         Zumbi.Tipo.Comum, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor
     };
-    // 5 caixas de 5 balas = 25
+    // 5 caixas de 4 balas = 20
     static readonly Vector2[] caixas =
     {
         new Vector2(4.6f, 0.4f), new Vector2(-5.2f, 18f), new Vector2(18.6f, -0.8f), new Vector2(18.4f, -15.6f), new Vector2(-18.4f, -15.4f)
@@ -52,6 +52,5 @@ public class Fase2 : Fase
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }
     protected override Zumbi.Tipo[] Tipos { get { return tipos; } }
     protected override Vector2[] CaixasDeBalas { get { return caixas; } }
-    protected override int BalasPorCaixa { get { return 5; } }
     protected override Vector2[] KitsDeVida { get { return kits; } }
 }
