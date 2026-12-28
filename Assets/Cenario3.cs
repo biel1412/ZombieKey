@@ -46,7 +46,6 @@ public class Cenario3 : Cenario
     protected override void Construir()
     {
         esq = -25f; dir = 25f; frente = -14f; fundo = 14f;
-        mapaEsq = -21f; mapaTopo = 21f;
         centroDoMenu = new Vector3(0f, 0f, 0f);
         posPorta = new Vector3(Dir - 0.4f, PisoY, SaidaZ);
         QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 8); // muitas lampadas no mesmo comodo
@@ -58,20 +57,6 @@ public class Cenario3 : Cenario
         Laboratorio();
         Teto();
         FlorestaAoRedor(120);
-
-        Color piso = Kit.Cor(0xC79B6A), lab = Kit.Cor(0x9FB8C0), parede = Kit.Cor(0x5A3A24);
-        NoMapa(Esq, Frente, Div, Fundo, piso);
-        NoMapa(Div, Frente, Dir, Fundo, lab);
-        NoMapa(QuartoEsq, QuartoFrente, QuartoEsq + 0.4f, Fundo, parede);
-        NoMapa(QuartoEsq, QuartoFrente - 0.2f, PortaQuartoX - 0.75f, QuartoFrente + 0.2f, parede);
-        NoMapa(QuartoDir, LabAte, Div, Fundo, parede);
-        NoMapa(Div - 0.4f, Frente, Div, LabDe, parede);
-        NoMapa(-10.5f, 4.4f, -8.3f, 7.8f, Kit.Cor(0xD8272F));
-        NoMapa(-12.1f, -1.1f, -8.9f, 0.1f, Rosa);
-        NoMapa(PosCaderno.x - 0.7f, PosCaderno.z - 0.7f, PosCaderno.x + 0.7f, PosCaderno.z + 0.7f, Laranja, true);
-        NoMapa(PosCura.x - 1.3f, 7f, PosCura.x + 1.3f, Fundo, VerdeCura);
-        NoMapa(PosDoze.x - 1.3f, 7f, PosDoze.x + 1.3f, Fundo, LaranjaDoze);
-        NoMapa(Dir - 0.5f, SaidaZ - 0.9f, Dir, SaidaZ + 0.9f, Kit.Cor(0xD3202B));
     }
 
     // ---------- PAREDES, PISO E TETO ----------

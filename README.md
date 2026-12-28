@@ -50,7 +50,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 | Arquivo | O que tem |
 | --- | --- |
 | `Fase.cs` | Regras e fluxo de todas as fases |
-| `Fase1.cs`, `Fase2.cs`, `Fase3.cs` | Objetivo e posições de cada fase |
+| `Fase1.cs`, `Fase2.cs`, `Fase3.cs` | Regras e posições de cada fase |
 | `Cenario.cs` | Céu, luz, chão, árvores e peças prontas |
 | `Cenario1.cs`, `Cenario2.cs`, `Cenario3.cs` | Construções de cada fase |
 | `Item.cs` | Chave, caixa de balas, kit de vida e diamante |
@@ -58,7 +58,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 | `Zumbi.cs` | Tipos, perseguição e ataque |
 | `Boneco.cs`, `Modelo.cs` | Corpo, animação e modelos 3D |
 | `Pele.cs` | Texturas, pinheiros e arbustos |
-| `Tela.cs` | Menu, painel, mapa, pausa e fim |
+| `Tela.cs` | Menu, painel, pausa e fim |
 | `Sons.cs`, `Entrada.cs`, `Kit.cs` | Sons, teclas e ferramentas |
 
 ## Personagens

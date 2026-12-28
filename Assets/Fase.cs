@@ -26,7 +26,6 @@ public abstract class Fase : MonoBehaviour
     protected virtual Vector2[] KitsDeVida { get { return new Vector2[0]; } }
     protected abstract Cenario CriarCenario();
     protected abstract string AvisoInicial { get; }
-    public abstract string Objetivo { get; }
     public virtual bool UsaMoedas { get { return false; } }
     // Lugar especial da fase, como a loja: texto da dica e o que acontece ao apertar E
     protected virtual string DicaExtra { get { return ""; } }

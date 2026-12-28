@@ -42,13 +42,6 @@ public class Cenario1 : Cenario
         Loja();
         foreach (Vector3 b in PosBarris) Barris(b);
         Enfeites();
-
-        Color mata = new Color(0.3f, 0.55f, 0.32f, 0.9f);
-        NoMapa(CasaEsq, CasaFrente, CasaDir, CasaFundo, Kit.Cor(0xD93A3A));
-        NoMapa(PortaX - 0.8f, 13f, PortaX + 0.8f, 14.6f, Kit.Cor(0xF6C338));
-        NoMapa(2f, -8.5f, 4f, 22f, mata);
-        NoMapa(16f, -16f, 18f, 22f, mata);
-        NoMapa(-15f, -18.5f, 18f, -16.5f, mata);
     }
 
     public override void Animar()

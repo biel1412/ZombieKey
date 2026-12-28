@@ -11,16 +11,6 @@ public class Fase3 : Fase
     public override int BalasIniciais { get { return 10; } } // so vale quando a fase e aberta direto pelo menu
     protected override bool ContinuaDaAnterior { get { return true; } }
     protected override string AvisoInicial { get { return "Tem um caderno em cima da mesa..."; } }
-    public override string Objetivo
-    {
-        get
-        {
-            if (premio != Premio.Nenhum) return "Saia pela porta vermelha";
-            if (!leu) return "Leia o caderno";
-            if (!temDiamante) return "Ache o diamante no quarto";
-            return casa.labAberto ? "Escolha uma prateleira" : "Abra o laboratório";
-        }
-    }
 
     // ---------- MAPA (x = esquerda/direita, y = frente/fundo) ----------
     static readonly Vector2[] nenhuma = new Vector2[0];

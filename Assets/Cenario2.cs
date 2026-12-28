@@ -38,7 +38,6 @@ public class Cenario2 : Cenario
     protected override void Construir()
     {
         esq = -20f; dir = 20f; frente = -18f; fundo = 20f;
-        mapaEsq = -21f; mapaTopo = 21f;
         centroDoMenu = new Vector3(-3f, 1f, 2f);
         posPorta = new Vector3(PortaX, Piso, CasaFrente);
 
@@ -54,16 +53,6 @@ public class Cenario2 : Cenario
         APiscina();
         OPoco();
         Enfeites();
-
-        Color pedra = Kit.Cor(0x9A9AA0), agua = Kit.Cor(0x5FB4CC), mata = new Color(0.3f, 0.55f, 0.32f, 0.9f);
-        NoMapa(CasaEsq, CasaFrente - 2.4f, CasaDir, CasaFundo, Kit.Cor(0xC79B6A));
-        NoMapa(PortaX - 0.9f, 8.6f, PortaX + 0.9f, CasaFrente, Kit.Cor(0xF6C338));
-        NoMapa(PredioEsq, PredioFrente, PredioDir, PredioFundo, Kit.Cor(0xC79B6A));
-        NoMapa(-20f, -19.4f, 20f, -17.6f, pedra);
-        NoMapa(Fonte.x - RaioFonte, Fonte.y - RaioFonte, Fonte.x + RaioFonte, Fonte.y + RaioFonte, agua, true);
-        NoMapa(Piscina.x - RaioPiscina, Piscina.y - RaioPiscina, Piscina.x + RaioPiscina, Piscina.y + RaioPiscina, agua, true);
-        NoMapa(Poco.x - 1.2f, Poco.y - 1.2f, Poco.x + 1.2f, Poco.y + 1.2f, pedra, true);
-        foreach (Vector2 a in Pinheiros) NoMapa(a.x - 1.5f, a.y - 1.5f, a.x + 1.5f, a.y + 1.5f, mata, true);
     }
 
     // ---------- MURO DE PEDRA ----------

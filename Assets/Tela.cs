@@ -36,8 +36,7 @@ public class Tela : MonoBehaviour
         if (fase.Pausado) { Pausa(); return; }
         if (fase.NoPainel) { if (fase.Digitado != null) Teclado(); else Caderno(); return; }
         Dano();
-        Objetivo();
-        Mapa();
+        Bolsa();
         Vida();
         Municao();
         Mira();
@@ -45,14 +44,6 @@ public class Tela : MonoBehaviour
     }
 
     // ---------- PAINEL ----------
-    void Objetivo()
-    {
-        Painel(3 * u, 3 * u, 48 * u, 11 * u);
-        Texto(5.5f * u, 4.2f * u, 40 * u, 4 * u, "Objetivo", 2.2f, Apagado, TextAnchor.MiddleLeft);
-        Texto(5.5f * u, 8 * u, 44 * u, 4.5f * u, fase.Objetivo,
-              2.8f, fase.PodeSair ? Amarelo : Creme, TextAnchor.MiddleLeft);
-    }
-
     void Vida()
     {
         float y = h - 15 * u, v = fase.vida / (float)Fase.VidaMaxima;
@@ -90,17 +81,11 @@ public class Tela : MonoBehaviour
         }
     }
 
-    void Mapa()
+    // Moedas e chaves, ou o que o jogador carrega nas fases sem chaves
+    void Bolsa()
     {
+        if (fase.TotalChaves == 0 && fase.Bolsa == "") return;
         float lado = 27 * u, x = w - lado - 3 * u, y = 3 * u;
-        Painel(x, y, lado, lado);
-        foreach (Cenario.Area a in fase.cenario.areas) Area(x, y, lado, a);
-        foreach (Zumbi z in fase.zumbis)
-            if (z != null && !z.Morto && (z.Irritado || Vector3.Distance(z.transform.position, fase.jogador.transform.position) < 12f))
-                Ponto(x, y, lado, z.transform.position, 1.5f, Vermelho);
-        Ponto(x, y, lado, fase.jogador.transform.position, 2.1f, Creme);
-
-        y += lado + 1.5f * u;
         Painel(x, y, lado, 6.5f * u);
         float cx = x + 2 * u;
         if (fase.UsaMoedas)
@@ -109,11 +94,7 @@ public class Tela : MonoBehaviour
             Texto(x + 6.2f * u, y, 6 * u, 6.5f * u, "" + fase.moedas, 3.2f, Creme, TextAnchor.MiddleLeft);
             cx = x + lado - (2f + fase.TotalChaves * 5.6f) * u;
         }
-        if (fase.TotalChaves == 0)
-        {
-            string bolsa = fase.Bolsa;
-            Texto(x, y, lado, 6.5f * u, bolsa == "" ? "Mãos vazias" : bolsa, 2.7f, bolsa == "" ? Apagado : Amarelo, TextAnchor.MiddleCenter);
-        }
+        if (fase.TotalChaves == 0) Texto(x, y, lado, 6.5f * u, fase.Bolsa, 2.7f, Amarelo, TextAnchor.MiddleCenter);
         for (int i = 0; i < fase.TotalChaves; i++) DesenhoDaChave(cx + i * 5.9f * u, y + 2f * u, i < fase.chaves ? Amarelo : new Color(1f, 1f, 1f, 0.2f));
     }
 
@@ -124,18 +105,6 @@ public class Tela : MonoBehaviour
         Bloco(x + 2.4f * u, y + 0.95f * u, 2.6f * u, 0.6f * u, c, 0f);
         Bloco(x + 3.4f * u, y + 1.5f * u, 0.5f * u, 0.8f * u, c, 0f);
         Bloco(x + 4.4f * u, y + 1.5f * u, 0.5f * u, 0.9f * u, c, 0f);
-    }
-
-    void Area(float x, float y, float lado, Cenario.Area a)
-    {
-        float e = (lado - 2 * u) / 42f, l = (a.x2 - a.x1) * e;
-        Bloco(x + u + (a.x1 - fase.cenario.mapaEsq) * e, y + u + (fase.cenario.mapaTopo - a.z2) * e, l, (a.z2 - a.z1) * e, a.cor, a.redonda ? l / 2f : 0.3f * u);
-    }
-
-    void Ponto(float x, float y, float lado, Vector3 p, float tam, Color c)
-    {
-        float e = (lado - 2 * u) / 42f, t = tam * u;
-        Bloco(x + u + (p.x - fase.cenario.mapaEsq) * e - t / 2f, y + u + (fase.cenario.mapaTopo - p.z) * e - t / 2f, t, t, c, t / 2f);
     }
 
     void Mira()

@@ -10,7 +10,6 @@ public class Fase1 : Fase
     public override int BalasIniciais { get { return 20; } }
     public override bool UsaMoedas { get { return true; } }
     protected override string AvisoInicial { get { return "Siga a trilha e ache a chave"; } }
-    public override string Objetivo { get { return TemChaves ? "Abra a porta da casa vermelha" : "Ache a chave da casa"; } }
     protected override Cenario CriarCenario() { return new Cenario1(transform); }
 
     // ---------- MAPA (x = esquerda/direita, y = frente/fundo) ----------

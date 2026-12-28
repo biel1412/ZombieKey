@@ -21,11 +21,6 @@ public abstract class Cenario
     public bool temEscada;
     public float escadaX, escadaZ, escadaTopo;
 
-    // Desenho do minimapa
-    public struct Area { public float x1, z1, x2, z2; public Color cor; public bool redonda; }
-    public readonly List<Area> areas = new List<Area>();
-    public float mapaEsq = -22f, mapaTopo = 23f; // o minimapa mostra 42 metros a partir daqui
-
     protected Transform raiz, fixo;
     // Retangulo jogavel
     protected float esq = -20f, dir = 18f, frente = -18f, fundo = 22f;
@@ -50,13 +45,6 @@ public abstract class Cenario
         // Junta tudo o que nao se mexe, para o jogo rodar mais leve
         StaticBatchingUtility.Combine(fixo.gameObject);
         Random.InitState(System.Environment.TickCount);
-    }
-
-    protected void NoMapa(float x1, float z1, float x2, float z2, Color cor, bool redonda = false)
-    {
-        Area a;
-        a.x1 = x1; a.z1 = z1; a.x2 = x2; a.z2 = z2; a.cor = cor; a.redonda = redonda;
-        areas.Add(a);
     }
 
     // ---------- PECAS COM TEXTURA ----------
