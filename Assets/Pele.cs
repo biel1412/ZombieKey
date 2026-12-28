@@ -92,6 +92,65 @@ public static class Pele
         return g;
     }
 
+    // Vidro transparente, com o shader Vidro. A transparencia vem no alfa da cor.
+    public static Material Transparente(Color cor)
+    {
+        string chave = "transparente|" + cor.r + "|" + cor.g + "|" + cor.b + "|" + cor.a;
+        Material m;
+        if (materiais.TryGetValue(chave, out m) && m != null) return m;
+        Shader s = Resources.Load<Shader>("Cenario/Vidro");
+        if (s == null || !s.isSupported) return Vidro();
+        m = new Material(s);
+        m.color = cor;
+        materiais[chave] = m;
+        return m;
+    }
+
+    // Parede, piso ou teto: a textura continua de uma peca para a outra, porque segue a posicao no mundo.
+    // As faces sao divididas em quadros de ate 1 m, para a luz das lampadas ficar suave.
+    public static GameObject Bloco(Transform pai, Vector3 pos, Vector3 tam, Material mat, float metros, bool solido)
+    {
+        GameObject g = Kit.Grupo("Bloco", pai, pos).gameObject;
+        Vector3[] normais = { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+        List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
+        List<Vector2> uv = new List<Vector2>();
+        List<int> t = new List<int>();
+        foreach (Vector3 no in normais)
+        {
+            Vector3 b = Mathf.Abs(no.y) > 0.5f ? Vector3.forward : Vector3.up;
+            Vector3 a = Vector3.Cross(no, b); // direita de quem olha a face de frente
+            float la = Mathf.Abs(Vector3.Dot(a, tam)), lb = Mathf.Abs(Vector3.Dot(b, tam));
+            int na = Mathf.Max(1, Mathf.CeilToInt(la)), nb = Mathf.Max(1, Mathf.CeilToInt(lb));
+            Vector3 centro = Vector3.Scale(no, tam) * 0.5f;
+            int k = v.Count;
+            for (int y = 0; y <= nb; y++)
+                for (int x = 0; x <= na; x++)
+                {
+                    Vector3 p = centro + a * ((x / (float)na - 0.5f) * la) + b * ((y / (float)nb - 0.5f) * lb);
+                    v.Add(p);
+                    n.Add(no);
+                    uv.Add(new Vector2(Vector3.Dot(p + pos, a), Vector3.Dot(p + pos, b)) / metros);
+                }
+            for (int y = 0; y < nb; y++)
+                for (int x = 0; x < na; x++)
+                {
+                    int i = k + y * (na + 1) + x, c = i + na + 1;
+                    t.Add(i); t.Add(c); t.Add(c + 1);
+                    t.Add(i); t.Add(c + 1); t.Add(i + 1);
+                }
+        }
+        Mesh m = new Mesh();
+        m.vertices = v.ToArray();
+        m.normals = n.ToArray();
+        m.uv = uv.ToArray();
+        m.triangles = t.ToArray();
+        m.RecalculateBounds();
+        g.AddComponent<MeshFilter>().sharedMesh = m;
+        g.AddComponent<MeshRenderer>().sharedMaterial = mat;
+        if (solido) g.AddComponent<BoxCollider>().size = tam;
+        return g;
+    }
+
     static Mesh MalhaCaixa(Vector3 e, float metros, Vector3 pos, bool girar)
     {
         // Cada peca comeca num ponto diferente da textura

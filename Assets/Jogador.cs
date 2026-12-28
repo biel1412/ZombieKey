@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using UnityEngine;
 
-// Movimento, camera, pistola e animacao do jogador.
+// Movimento, camera, armas e animacao do jogador.
 public class Jogador : MonoBehaviour
 {
     // ---------- MOVIMENTO (mude a vontade) ----------
@@ -20,7 +21,7 @@ public class Jogador : MonoBehaviour
     CharacterController corpo;
     Boneco boneco;
     Camera cam;
-    Transform cano;
+    Transform cano, pistola, doze;
     GameObject clarao;
     Light luzTiro;
     LineRenderer risco;
@@ -28,6 +29,8 @@ public class Jogador : MonoBehaviour
     Vector3 vel;
     float quedaY, giro = 180f, inclinacao = 8f, recuo, tremor;
     float ultimoChao, pediuPulo = -9f, proximoTiro, ultimoTiro = -9f, passo, distCam = 3.8f, ombro = 0.6f, alturaCam;
+    public bool TemDoze { get; private set; }
+    public bool UsandoDoze { get; private set; }
     bool cansado, estavaNoChao = true, mirando;
 
     public void Criar(Fase f, Vector2 inicio, float giroInicial)
@@ -73,6 +76,7 @@ public class Jogador : MonoBehaviour
         Kit.Caixa(arma, new Vector3(0f, 0.03f, 0.08f), new Vector3(0.05f, 0.07f, 0.28f), cinza);
         Kit.Caixa(arma, new Vector3(0f, -0.02f, 0.07f), new Vector3(0.045f, 0.05f, 0.24f), preto);
         Kit.Caixa(arma, new Vector3(0f, -0.09f, -0.03f), new Vector3(0.045f, 0.15f, 0.07f), preto);
+        pistola = arma;
         cano = Kit.Grupo("Cano", arma, new Vector3(0f, 0.03f, 0.25f));
         clarao = Kit.Forma(Kit.Pinheiro(), cano, Vector3.zero, new Vector3(0.22f, 0.4f, 0.22f), Kit.Cor(0xFFD35A), 3f);
         clarao.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -83,6 +87,9 @@ public class Jogador : MonoBehaviour
         risco.endWidth = 0.035f;
         risco.sharedMaterial = Kit.Mat(Kit.Cor(0xFFE6A0), 2.5f);
         MostrarTiro(false);
+        doze = Espingarda(boneco.mao, arma.localPosition);
+        doze.localScale = arma.localScale;
+        doze.gameObject.SetActive(false);
 
         cam = Camera.main;
         if (cam == null)
@@ -95,6 +102,40 @@ public class Jogador : MonoBehaviour
         cam.nearClipPlane = 0.08f;
         cam.farClipPlane = 200f;
         alturaCam = transform.position.y;
+    }
+
+    // Doze de cano duplo, com coronha e telha de madeira. Tambem aparece na prateleira da fase 3.
+    public static Transform Espingarda(Transform pai, Vector3 pos)
+    {
+        Color aco = Kit.Cor(0x4A4A52), madeira = Kit.Cor(0x6E4425);
+        Transform t = Kit.Grupo("Doze", pai, pos);
+        for (int s = -1; s <= 1; s += 2)
+            Kit.Peca(PrimitiveType.Cylinder, t, new Vector3(s * 0.022f, 0.04f, 0.42f), new Vector3(0.042f, 0.36f, 0.042f), aco)
+                .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        Kit.Caixa(t, new Vector3(0f, 0.02f, 0.02f), new Vector3(0.07f, 0.09f, 0.2f), aco);
+        Kit.Caixa(t, new Vector3(0f, -0.005f, 0.32f), new Vector3(0.075f, 0.055f, 0.26f), madeira);
+        Kit.Caixa(t, new Vector3(0f, -0.07f, -0.06f), new Vector3(0.05f, 0.14f, 0.07f), madeira);
+        Kit.Caixa(t, new Vector3(0f, -0.03f, -0.22f), new Vector3(0.05f, 0.11f, 0.32f), madeira).transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
+        return t;
+    }
+
+    public void GanharDoze(int cartuchos)
+    {
+        TemDoze = true;
+        fase.cartuchos += cartuchos;
+        TrocarArma(true);
+    }
+
+    void TrocarArma(bool paraDoze)
+    {
+        if (paraDoze == UsandoDoze || (paraDoze && !TemDoze)) return;
+        UsandoDoze = paraDoze;
+        pistola.gameObject.SetActive(!paraDoze);
+        doze.gameObject.SetActive(paraDoze);
+        cano.SetParent(paraDoze ? doze : pistola, false);
+        cano.localPosition = paraDoze ? new Vector3(0f, 0.04f, 0.8f) : new Vector3(0f, 0.03f, 0.25f);
+        proximoTiro = Mathf.Max(proximoTiro, Time.time + 0.25f);
+        fase.Tocar(Sons.Recarga, 0.8f);
     }
 
     void MostrarTiro(bool sim)
@@ -121,7 +162,9 @@ public class Jogador : MonoBehaviour
         mirando = Entrada.Mirar && !NaEscada;
 
         Mover();
-        if (Entrada.Atirar) Atirar();
+        if (Entrada.Arma == 1) TrocarArma(false);
+        else if (Entrada.Arma == 2) TrocarArma(true);
+        if (Entrada.Atirar && !fase.CliqueUsa) Atirar();
         Animar();
 
         float alvo = corpo.isGrounded ? Mathf.Clamp01(vel.magnitude / Correndo) : 1f;
@@ -259,38 +302,53 @@ public class Jogador : MonoBehaviour
     }
 
     // ==================== TIRO ====================
+    struct Ferida
+    {
+        public readonly Vector3 onde;
+        public readonly int forca;
+        public Ferida(Vector3 onde, int forca) { this.onde = onde; this.forca = forca; }
+    }
+    readonly Dictionary<Zumbi, Ferida> feridos = new Dictionary<Zumbi, Ferida>();
+
     void Atirar()
     {
         if (Time.time < proximoTiro || Time.time < fase.inicioDoControle || NaEscada) return;
-        proximoTiro = Time.time + 0.24f;
-        if (fase.balas <= 0)
+        proximoTiro = Time.time + (UsandoDoze ? 0.8f : 0.24f);
+        if ((UsandoDoze ? fase.cartuchos : fase.balas) <= 0)
         {
+            bool outra = UsandoDoze ? fase.balas > 0 : TemDoze && fase.cartuchos > 0;
             fase.Tocar(Sons.Vazio, 0.8f);
-            fase.Avisar("Sem balas! Corra!", 1.5f);
+            fase.Avisar(outra ? "Sem munição! Troque de arma com " + (UsandoDoze ? "1" : "2") : "Sem balas! Corra!", 1.5f);
             return;
         }
-        fase.balas--;
+        if (UsandoDoze) fase.cartuchos--;
+        else fase.balas--;
         fase.tiros++;
 
         // O tiro sai do centro da tela, contando a partir da altura do jogador
         Transform c = cam.transform;
-        Vector2 erro = Random.insideUnitCircle * Abertura * 0.022f;
-        Vector3 dir = (c.forward + c.right * erro.x + c.up * erro.y).normalized;
         Vector3 cabeca = transform.position + Vector3.up * 1.6f;
         Vector3 origem = c.position + c.forward * Mathf.Max(0f, Vector3.Dot(cabeca - c.position, c.forward));
-        Vector3 fim = origem + dir * 60f;
-        RaycastHit hit;
-        if (Physics.Raycast(origem, dir, out hit, 60f, Kit.TudoMenosJogador))
+        Vector3 fim = origem + c.forward * 60f;
+        feridos.Clear();
+        int chumbos = UsandoDoze ? 8 : 1; // a doze espalha: de perto derruba qualquer um
+        for (int i = 0; i < chumbos; i++)
         {
-            fim = hit.point;
+            Vector2 erro = Random.insideUnitCircle * (UsandoDoze ? 0.075f : Abertura * 0.022f);
+            Vector3 dir = (c.forward + c.right * erro.x + c.up * erro.y).normalized;
+            RaycastHit hit;
+            if (!Physics.Raycast(origem, dir, out hit, 60f, Kit.TudoMenosJogador)) continue;
+            if (i == 0) fim = hit.point;
             Zumbi z = hit.collider.GetComponentInParent<Zumbi>();
-            if (z != null)
-            {
-                fase.acertos++;
-                UltimoAcerto = Time.time;
-                z.LevarTiro(hit.point, dir);
-            }
-            else Lasca.Soltar(fase.transform, hit.point, Kit.Cor(0xB9A07A), 6, 1.8f, 0.06f);
+            if (z == null) Lasca.Soltar(fase.transform, hit.point, Kit.Cor(0xB9A07A), UsandoDoze ? 2 : 6, 1.8f, 0.06f);
+            else if (feridos.ContainsKey(z)) feridos[z] = new Ferida(feridos[z].onde, feridos[z].forca + 1);
+            else feridos[z] = new Ferida(hit.point, 1);
+        }
+        if (feridos.Count > 0)
+        {
+            fase.acertos++;
+            UltimoAcerto = Time.time;
+            foreach (KeyValuePair<Zumbi, Ferida> f in feridos) f.Key.LevarTiro(f.Value.onde, c.forward, f.Value.forca);
         }
 
         ultimoTiro = Time.time;
@@ -298,10 +356,10 @@ public class Jogador : MonoBehaviour
         MostrarTiro(true);
         risco.SetPosition(0, cano.position);
         risco.SetPosition(1, fim);
-        recuo = 1.6f;
-        tremor = Mathf.Max(tremor, 0.35f);
-        fase.Tocar(Sons.Tiro, 0.6f);
-        fase.Barulho(transform.position, 9f);
+        recuo = UsandoDoze ? 4f : 1.6f;
+        tremor = Mathf.Max(tremor, UsandoDoze ? 0.8f : 0.35f);
+        fase.Tocar(UsandoDoze ? Sons.Doze : Sons.Tiro, 0.6f);
+        fase.Barulho(transform.position, UsandoDoze ? 14f : 9f);
     }
 
     public void Apanhar() { tremor = 1f; }

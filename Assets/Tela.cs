@@ -34,6 +34,7 @@ public class Tela : MonoBehaviour
         if (fase.NoMenu) { Menu(); return; }
         if (fase.Acabou) { Fim(); return; }
         if (fase.Pausado) { Pausa(); return; }
+        if (fase.NoPainel) { if (fase.Digitado != null) Teclado(); else Caderno(); return; }
         Dano();
         Objetivo();
         Mapa();
@@ -49,7 +50,7 @@ public class Tela : MonoBehaviour
         Painel(3 * u, 3 * u, 48 * u, 11 * u);
         Texto(5.5f * u, 4.2f * u, 40 * u, 4 * u, "Objetivo", 2.2f, Apagado, TextAnchor.MiddleLeft);
         Texto(5.5f * u, 8 * u, 44 * u, 4.5f * u, fase.Objetivo,
-              2.8f, fase.TemChaves ? Amarelo : Creme, TextAnchor.MiddleLeft);
+              2.8f, fase.PodeSair ? Amarelo : Creme, TextAnchor.MiddleLeft);
     }
 
     void Vida()
@@ -72,11 +73,19 @@ public class Tela : MonoBehaviour
     void Municao()
     {
         float x = w - 43 * u, y = h - 15 * u;
+        bool doze = fase.jogador.UsandoDoze;
+        int tem = doze ? fase.cartuchos : fase.balas, poucas = doze ? 3 : 5;
+        if (fase.jogador.TemDoze)
+        {
+            Painel(x, y - 8 * u, 40 * u, 6.5f * u);
+            Texto(x + 3 * u, y - 8 * u, 17 * u, 6.5f * u, "1  Pistola", 2.6f, doze ? Apagado : Amarelo, TextAnchor.MiddleLeft);
+            Texto(x + 23 * u, y - 8 * u, 15 * u, 6.5f * u, "2  Doze", 2.6f, doze ? Amarelo : Apagado, TextAnchor.MiddleLeft);
+        }
         Painel(x, y, 40 * u, 12 * u);
-        Texto(x + 2.5f * u, y + 1.5f * u, 11 * u, 9 * u, "" + fase.balas, 7f, fase.balas > 5 ? Creme : Vermelho, TextAnchor.MiddleCenter);
+        Texto(x + 2.5f * u, y + 1.5f * u, 11 * u, 9 * u, "" + tem, 7f, tem > poucas ? Creme : Vermelho, TextAnchor.MiddleCenter);
         for (int i = 0; i < 20; i++) // uma marca por bala
         {
-            Color c = i < fase.balas ? (fase.balas > 5 ? Amarelo : Vermelho) : new Color(1f, 1f, 1f, 0.14f);
+            Color c = i < tem ? (tem > poucas ? Amarelo : Vermelho) : new Color(1f, 1f, 1f, 0.14f);
             Bloco(x + (15.5f + i % 10 * 2.25f) * u, y + (2.2f + i / 10 * 4.2f) * u, 1.3f * u, 3.4f * u, c, 0.6f * u);
         }
     }
@@ -99,6 +108,11 @@ public class Tela : MonoBehaviour
             Bloco(cx, y + 1.75f * u, 3 * u, 3 * u, Amarelo, 1.5f * u);
             Texto(x + 6.2f * u, y, 6 * u, 6.5f * u, "" + fase.moedas, 3.2f, Creme, TextAnchor.MiddleLeft);
             cx = x + lado - (2f + fase.TotalChaves * 5.6f) * u;
+        }
+        if (fase.TotalChaves == 0)
+        {
+            string bolsa = fase.Bolsa;
+            Texto(x, y, lado, 6.5f * u, bolsa == "" ? "Mãos vazias" : bolsa, 2.7f, bolsa == "" ? Apagado : Amarelo, TextAnchor.MiddleCenter);
         }
         for (int i = 0; i < fase.TotalChaves; i++) DesenhoDaChave(cx + i * 5.9f * u, y + 2f * u, i < fase.chaves ? Amarelo : new Color(1f, 1f, 1f, 0.2f));
     }
@@ -173,11 +187,77 @@ public class Tela : MonoBehaviour
         }
     }
 
+    // ---------- CADERNO E TECLADO DA PORTA ----------
+    static readonly Color Papel = Kit.Cor(0xE9DDBF), Tinta = Kit.Cor(0x2B2A3C), TintaVermelha = Kit.Cor(0xA3201F);
+
+    // Duas paginas. Linha com "!" no comeco sai em vermelho, e com "#" sai grande.
+    void Caderno()
+    {
+        Bloco(0, 0, w, h, new Color(0.05f, 0.04f, 0.05f, 0.8f), 0f);
+        float x = w / 2f - 56 * u, y = 10 * u;
+        Bloco(x - 2 * u, y - 2 * u, 116 * u, 76 * u, Kit.Cor(0x4A2C1A), 2 * u);
+        for (int p = 0; p < 2; p++)
+        {
+            float px = x + p * 56.3f * u;
+            Bloco(px, y, 55.7f * u, 72 * u, Papel, 0.8f * u);
+            for (int i = 0; i < 13; i++) Bloco(px + 3 * u, y + (11.4f + i * 4.6f) * u, 49.7f * u, 0.12f * u, new Color(0.3f, 0.4f, 0.6f, 0.35f), 0f);
+            for (int i = 0; i < 6; i++) // sombra perto da dobra
+                Bloco(p == 0 ? px + (55.7f - i) * u : px, y, i * u, 72 * u, new Color(0.25f, 0.15f, 0.05f, 0.05f), 0f);
+            string[] linhas = fase.Caderno[p].Split('\n');
+            float ly = y + 6.8f * u;
+            foreach (string l in linhas)
+            {
+                bool grande = l.StartsWith("#"), alerta = l.StartsWith("!");
+                Texto(px + 5 * u, ly, 47 * u, grande ? 9.2f * u : 4.6f * u, grande || alerta ? l.Substring(1) : l, grande ? 8f : 2.9f,
+                      grande || alerta ? TintaVermelha : Tinta, grande ? TextAnchor.MiddleCenter : TextAnchor.LowerLeft, false);
+                ly += (grande ? 9.2f : 4.6f) * u;
+            }
+        }
+        Texto(0, 87 * u, w, 6 * u, "Clique ou aperte E para fechar", 3f, Creme, TextAnchor.MiddleCenter);
+    }
+
+    // Teclas do teclado: 1 a 9, apagar (10), 0 (11) e sair (12). O mesmo retangulo serve para desenhar e clicar.
+    static readonly string[] NomesTeclas = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "Apaga", "0", "Sair" };
+    static Rect Tecla(int i)
+    {
+        float u = Mathf.Min(Screen.height / 100f, Screen.width / 130f);
+        return new Rect(Screen.width / 2f + (-18.5f + i % 3 * 12.75f) * u, (39 + i / 3 * 11) * u, 11.5f * u, 9.8f * u);
+    }
+
+    // Tecla clicada: 0 a 9, 10 apaga, 12 sai, -1 nenhuma
+    public static int TeclaEm(Vector2 mouse)
+    {
+        for (int i = 0; i < 12; i++) if (Tecla(i).Contains(mouse)) return i == 10 ? 0 : i == 9 ? 10 : i == 11 ? 12 : i + 1;
+        return -1;
+    }
+
+    void Teclado()
+    {
+        Bloco(0, 0, w, h, new Color(0.05f, 0.04f, 0.05f, 0.7f), 0f);
+        float x = w / 2f - 22 * u;
+        Bloco(x, 10 * u, 44 * u, 76 * u, Kit.Cor(0x24407E), 2 * u);
+        Bloco(x + 3.5f * u, 14 * u, 37 * u, 20 * u, Kit.Cor(0x0B1512), 1 * u);
+        string recado = fase.RecadoDoTeclado;
+        Texto(x, 15 * u, 44 * u, 5 * u, recado == "" ? "Digite o código" : recado, 2.6f, recado == "" ? Verde : Vermelho, TextAnchor.MiddleCenter, false);
+        for (int i = 0; i < 4; i++)
+        {
+            Texto(x + (7.5f + i * 7.5f) * u, 20 * u, 6.5f * u, 11 * u, i < fase.Digitado.Length ? fase.Digitado.Substring(i, 1) : "", 8f, Kit.Cor(0x8CF0A8), TextAnchor.MiddleCenter, false);
+            Bloco(x + (8 + i * 7.5f) * u, 31 * u, 5.5f * u, 0.5f * u, Kit.Cor(0x3F7A55), 0f);
+        }
+        for (int i = 0; i < 12; i++)
+        {
+            Rect r = Tecla(i);
+            bool numero = NomesTeclas[i].Length == 1;
+            Bloco(r.x, r.y, r.width, r.height, r.Contains(Entrada.Mouse) ? Kit.Cor(0x8FB0EA) : Kit.Cor(0x5C7FC4), 1.2f * u);
+            Texto(r.x, r.y, r.width, r.height, NomesTeclas[i], numero ? 5f : 2.6f, Creme, TextAnchor.MiddleCenter);
+        }
+    }
+
     // ---------- MENUS ----------
     static readonly string[,] Teclas =
     {
         { "W A S D", "Andar" }, { "Shift", "Correr" }, { "Espaço", "Pular" }, { "Clique", "Atirar" },
-        { "Botão direito", "Mirar" }, { "E", "Porta e loja" }, { "Esc", "Pausar" }
+        { "Botão direito", "Mirar" }, { "E", "Usar" }, { "Esc", "Pausar" }
     };
 
     void Menu()
@@ -188,7 +268,7 @@ public class Tela : MonoBehaviour
         Texto(6 * u, 22 * u, l, 5 * u, "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
         Controles(6 * u, 36 * u);
         Botao(6 * u, 80 * u, 40 * u, "Clique para jogar");
-        Texto(6 * u, 90 * u, 40 * u, 5 * u, fase.Numero == 1 ? "2 vai para a fase 2" : "1 volta para a fase 1", 2.6f, Apagado, TextAnchor.MiddleCenter);
+        Texto(6 * u, 90 * u, 40 * u, 5 * u, "Teclas 1, 2 e 3 escolhem a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
     }
 
     void Controles(float x, float y)
@@ -226,8 +306,10 @@ public class Tela : MonoBehaviour
         Linha(x, 59 * u, "Balas restantes", "" + fase.balas);
         if (fase.Venceu)
         {
-            Botao(x + 8 * u, 72 * u, 44 * u, fase.Numero < Fase.UltimaFase ? "Clique para a fase " + (fase.Numero + 1) : "Clique para voltar ao menu");
-            Texto(x + 8 * u, 82 * u, 44 * u, 5 * u, "R joga esta fase de novo", 2.7f, Apagado, TextAnchor.MiddleCenter);
+            if (Fase.premio != Fase.Premio.Nenhum) Linha(x, 66 * u, "Você leva", Fase.premio == Fase.Premio.Cura ? "a cura" : "a doze");
+            float by = Fase.premio != Fase.Premio.Nenhum ? 75 * u : 72 * u;
+            Botao(x + 8 * u, by, 44 * u, fase.Numero < Fase.UltimaFase ? "Clique para a fase " + (fase.Numero + 1) : "Clique para voltar ao menu");
+            Texto(x + 8 * u, by + 10 * u, 44 * u, 5 * u, "R joga esta fase de novo", 2.7f, Apagado, TextAnchor.MiddleCenter);
         }
         else Botao(x + 8 * u, 72 * u, 44 * u, "Aperte R para tentar de novo");
     }

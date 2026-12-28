@@ -211,14 +211,14 @@ public class Zumbi : MonoBehaviour
         fase.TocarEm(Sons.Gemido, transform.position, 1f);
     }
 
-    public void LevarTiro(Vector3 onde, Vector3 dir)
+    public void LevarTiro(Vector3 onde, Vector3 dir, int forca = 1)
     {
         if (morto) return;
         irritado = true;
         bool cabeca = onde.y > transform.position.y + 1.4f * tamanho;
-        vida -= cabeca ? 2 : 1;
+        vida -= cabeca ? 2 * forca : forca;
         dir.y = 0f;
-        empurrao = dir.normalized * (cabeca ? 7f : 5f) / tamanho;
+        empurrao = dir.normalized * (cabeca || forca > 2 ? 7f : 5f) / tamanho;
         golpe = -1f;
         proximoGolpe = Mathf.Max(proximoGolpe, Time.time + 0.3f);
         Piscar(true);

@@ -12,7 +12,7 @@ public static class Kit
 
     static readonly Dictionary<string, Material> materiais = new Dictionary<string, Material>();
     static Material modelo;
-    static Mesh pinheiro, pedra;
+    static Mesh pinheiro, pedra, diamante;
 
     public static Color Cor(int hex)
     {
@@ -143,6 +143,26 @@ public static class Kit
         }
         pedra.uv = uv;
         return pedra;
+    }
+
+    // Diamante lapidado, largura 1
+    public static Mesh Diamante()
+    {
+        if (diamante != null) return diamante;
+        const int lados = 8;
+        List<Vector3> v = new List<Vector3>();
+        for (int i = 0; i < lados; i++)
+        {
+            float a = i * Mathf.PI * 2f / lados, b = (i + 1) * Mathf.PI * 2f / lados;
+            Vector3 p = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)), q = new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b));
+            Vector3 meia = Vector3.up * 0.14f, alto = Vector3.up * 0.34f, ponta = Vector3.down * 0.45f;
+            v.Add(p * 0.28f + alto); v.Add(Vector3.zero + alto); v.Add(q * 0.28f + alto);
+            v.Add(p * 0.5f + meia); v.Add(p * 0.28f + alto); v.Add(q * 0.28f + alto);
+            v.Add(p * 0.5f + meia); v.Add(q * 0.28f + alto); v.Add(q * 0.5f + meia);
+            v.Add(ponta); v.Add(p * 0.5f + meia); v.Add(q * 0.5f + meia);
+        }
+        diamante = Malha(v);
+        return diamante;
     }
 
     static Mesh Malha(List<Vector3> v)

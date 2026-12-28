@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Regras e fluxo comuns a todas as fases: menu, pausa, itens, porta e combate.
-// Cada fase tem o seu arquivo (Fase1, Fase2...) com mapa, zumbis e objetivos.
+// Cada fase tem o seu arquivo (Fase1, Fase2, Fase3...) com mapa, zumbis e objetivos.
 // Outros arquivos:
 //   Jogador (movimento, camera, tiro) | Zumbi | Boneco (corpo animado) | Item (chave, balas, vida)
 //   Cenario (ambiente) | Tela (menus e painel) | Sons | Entrada (teclas) | Kit e Pele (ferramentas)
 public abstract class Fase : MonoBehaviour
 {
-    public const int UltimaFase = 2;
+    public const int UltimaFase = 3;
     public const int VidaMaxima = 100;
     public const int CuraDoKit = 50;
 
@@ -32,12 +32,47 @@ public abstract class Fase : MonoBehaviour
     protected virtual string DicaExtra { get { return ""; } }
     protected virtual void UsarExtra() { }
 
+    // Em algumas fases o clique perto de um objeto usa o objeto em vez de atirar
+    public virtual bool CliqueUsa { get { return false; } }
+    // Comeca com a vida e as balas que sobraram da fase anterior
+    protected virtual bool ContinuaDaAnterior { get { return false; } }
+    // O que falta para a porta final abrir. Nas fases com chaves, sao as chaves.
+    public virtual bool PodeSair { get { return TemChaves; } }
+    protected virtual string DicaDaSaida
+    {
+        get { return PodeSair ? "Abrir a porta" : TotalChaves == 1 ? "Porta trancada" : "Trancada: " + chaves + " de " + TotalChaves + " chaves"; }
+    }
+    protected virtual string AvisoDaSaida
+    {
+        get
+        {
+            int faltam = TotalChaves - chaves;
+            return TotalChaves == 1 ? "Trancada! Ache a chave primeiro." : faltam == 1 ? "Falta 1 chave!" : "Faltam " + faltam + " chaves!";
+        }
+    }
+    protected virtual Vector2[] Diamantes { get { return new Vector2[0]; } }
+    protected virtual void AoPegarDiamante() { }
+    // Paineis que param o jogo: o caderno (paginas) e o teclado da porta (o que ja foi digitado)
+    public virtual string[] Caderno { get { return null; } }
+    public virtual string Digitado { get { return null; } }
+    public virtual string RecadoDoTeclado { get { return ""; } }
+    protected virtual void UsarPainel() { FecharPainel(); }
+    // O que o jogador carrega, para mostrar no painel das fases sem chaves
+    public virtual string Bolsa { get { return ""; } }
+
+    // ---------- O QUE PASSA DE UMA FASE PARA A OUTRA ----------
+    public enum Premio { Nenhum, Cura, Doze }
+    // Escolha feita na fase 3. As proximas fases e o final do jogo dependem dela.
+    public static Premio premio;
+    static bool temSobra;
+    static int vidaQueSobrou, balasQueSobraram, cartuchosQueSobraram;
+
     // ---------- ESTADO ----------
-    enum Estado { Menu, Jogando, Pausado, Venceu, Perdeu }
+    enum Estado { Menu, Jogando, Painel, Pausado, Venceu, Perdeu }
     Estado estado;
     static bool pularMenu;
 
-    [System.NonSerialized] public int vida = VidaMaxima, balas, chaves, moedas, tiros, acertos, mortos;
+    [System.NonSerialized] public int vida = VidaMaxima, balas, cartuchos, chaves, moedas, tiros, acertos, mortos;
     [System.NonSerialized] public float tempo, inicioDoControle, fimDoDano, fimDoAviso, fimDaPartida;
     [System.NonSerialized] public string aviso = "";
     [System.NonSerialized] public Jogador jogador;
@@ -50,6 +85,7 @@ public abstract class Fase : MonoBehaviour
 
     public bool NoMenu { get { return estado == Estado.Menu; } }
     public bool Jogando { get { return estado == Estado.Jogando; } }
+    public bool NoPainel { get { return estado == Estado.Painel; } }
     public bool Pausado { get { return estado == Estado.Pausado; } }
     public bool Venceu { get { return estado == Estado.Venceu; } }
     public bool Acabou { get { return estado == Estado.Venceu || estado == Estado.Perdeu; } }
@@ -61,6 +97,8 @@ public abstract class Fase : MonoBehaviour
     static void Comecar()
     {
         pularMenu = false;
+        temSobra = false;
+        premio = Premio.Nenhum;
         Abrir(1);
     }
 
@@ -68,7 +106,8 @@ public abstract class Fase : MonoBehaviour
     {
         Time.timeScale = 1f;
         GameObject g = new GameObject("Fase " + numero);
-        if (numero == 2) g.AddComponent<Fase2>();
+        if (numero == 3) g.AddComponent<Fase3>();
+        else if (numero == 2) g.AddComponent<Fase2>();
         else g.AddComponent<Fase1>();
     }
 
@@ -76,6 +115,7 @@ public abstract class Fase : MonoBehaviour
     void Trocar(int numero, bool direto)
     {
         pularMenu = direto;
+        if (!direto) temSobra = false; // quem escolhe a fase no menu comeca do zero
         gameObject.SetActive(false);
         Destroy(gameObject);
         Abrir(numero);
@@ -91,10 +131,17 @@ public abstract class Fase : MonoBehaviour
         vento.Play();
 
         balas = BalasIniciais;
+        if (ContinuaDaAnterior && temSobra)
+        {
+            vida = vidaQueSobrou;
+            balas = balasQueSobraram;
+            cartuchos = cartuchosQueSobraram;
+        }
         cenario = CriarCenario();
         foreach (Vector2 p in PosChaves) itens.Add(Item.Criar(transform, Item.Tipo.Chave, p));
         foreach (Vector2 p in CaixasDeBalas) itens.Add(Item.Criar(transform, Item.Tipo.Balas, p));
         foreach (Vector2 p in KitsDeVida) itens.Add(Item.Criar(transform, Item.Tipo.Vida, p));
+        foreach (Vector2 p in Diamantes) itens.Add(Item.Criar(transform, Item.Tipo.Diamante, p));
         jogador = Kit.Grupo("Jogador", transform, Vector3.zero).gameObject.AddComponent<Jogador>();
         jogador.Criar(this, InicioJogador, GiroInicial);
         for (int i = 0; i < PosZumbis.Length; i++)
@@ -112,12 +159,22 @@ public abstract class Fase : MonoBehaviour
     // ==================== FLUXO ====================
     void Entrar()
     {
+        if (estado == Estado.Menu) cenario.AoEntrar();
         estado = Estado.Jogando;
         inicioDoControle = Time.time + 0.2f; // o clique do menu nao gasta bala
         Time.timeScale = 1f;
         TravarMouse(true);
         if (tempo == 0f) Avisar(AvisoInicial, 4f);
     }
+
+    protected void AbrirPainel()
+    {
+        estado = Estado.Painel;
+        Time.timeScale = 0f;
+        TravarMouse(false);
+    }
+
+    protected void FecharPainel() { Entrar(); }
 
     static void TravarMouse(bool travar)
     {
@@ -137,6 +194,9 @@ public abstract class Fase : MonoBehaviour
                 if (Entrada.Atirar) Entrar();
                 else if (Entrada.Fase > 0 && Entrada.Fase <= UltimaFase && Entrada.Fase != Numero) Trocar(Entrada.Fase, false);
                 break;
+            case Estado.Painel:
+                UsarPainel();
+                break;
             case Estado.Pausado:
                 if (Entrada.Reiniciar) Trocar(Numero, true);
                 else if (Entrada.Atirar || Entrada.Pausar) Entrar();
@@ -151,14 +211,21 @@ public abstract class Fase : MonoBehaviour
                 }
                 tempo += Time.deltaTime;
                 PegarItens();
-                if (Entrada.Usar) Usar();
+                if (Entrada.Usar || (CliqueUsa && Entrada.Atirar)) Usar();
                 break;
             default:
                 if (Venceu) cenario.porta.localRotation = Quaternion.Slerp(cenario.porta.localRotation, Quaternion.Euler(0f, 105f, 0f), Kit.Suave(4f));
                 if (Entrada.Reiniciar) Trocar(Numero, true);
                 else if (Venceu && Time.time > fimDaPartida + 1.5f && Entrada.Atirar)
                 {
-                    if (Numero < UltimaFase) Trocar(Numero + 1, true);
+                    if (Numero < UltimaFase)
+                    {
+                        temSobra = true;
+                        vidaQueSobrou = vida;
+                        balasQueSobraram = balas;
+                        cartuchosQueSobraram = cartuchos;
+                        Trocar(Numero + 1, true);
+                    }
                     else Trocar(1, false);
                 }
                 break;
@@ -191,6 +258,11 @@ public abstract class Fase : MonoBehaviour
                 cenario.AoPegarChave(chaves);
                 Tocar(Sons.Chave, 1f);
                 Avisar(TotalChaves == 1 ? "Você achou a chave!" : TemChaves ? "Você tem todas as chaves! Vá até a porta." : "Chave " + chaves + " de " + TotalChaves, 3f);
+            }
+            else if (it.tipo == Item.Tipo.Diamante)
+            {
+                Tocar(Sons.Chave, 1f);
+                AoPegarDiamante();
             }
             else if (it.tipo == Item.Tipo.Balas)
             {
@@ -230,19 +302,16 @@ public abstract class Fase : MonoBehaviour
     {
         get
         {
-            if (!PertoDaPorta) return DicaExtra;
-            if (TemChaves) return "Abrir a porta";
-            return TotalChaves == 1 ? "Porta trancada" : "Trancada: " + chaves + " de " + TotalChaves + " chaves";
+            return PertoDaPorta ? DicaDaSaida : DicaExtra;
         }
     }
 
     void Usar()
     {
         if (!PertoDaPorta) { UsarExtra(); return; }
-        if (TemChaves) { Tocar(Sons.Chave, 1f); Terminar(Estado.Venceu); return; }
+        if (PodeSair) { Tocar(Sons.Chave, 1f); Terminar(Estado.Venceu); return; }
         Tocar(Sons.Vazio, 1f);
-        int faltam = TotalChaves - chaves;
-        Avisar(TotalChaves == 1 ? "Trancada! Ache a chave primeiro." : faltam == 1 ? "Falta 1 chave!" : "Faltam " + faltam + " chaves!", 2.5f);
+        Avisar(AvisoDaSaida, 2.5f);
     }
 
     // ==================== COMBATE ====================

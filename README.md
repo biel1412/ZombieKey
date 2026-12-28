@@ -19,7 +19,8 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 | Botão direito | Mirar |
 | Shift | Correr, enquanto houver fôlego |
 | Espaço | Pular |
-| E | Abrir a porta / comprar na loja |
+| E | Usar: portas, loja, caderno, teclado e prateleiras |
+| 1 e 2 | Trocar entre pistola e doze (depois de pegar a doze) |
 | Esc ou P | Pausar |
 | R | Recomeçar, na pausa ou no fim |
 
@@ -34,18 +35,26 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 - Começa ao passar pela porta da fase 1, com vida cheia e 10 balas.
 - 4 chaves abrem a porta da casa: atrás da fonte, dentro da piscina, atrás do pinheiro e na frente do prédio.
 - 11 zumbis, 8 caixas de 5 balas (40 no total) e 2 kits de 50 de vida.
-- No menu, as teclas 1 e 2 escolhem a fase.
+- No menu, as teclas 1, 2 e 3 escolhem a fase.
+
+## Fase 3: a casa e o laboratório
+
+- Começa com a vida e as balas que sobraram da fase 2. Aberta direto pelo menu, começa com 10 balas e vida cheia.
+- O caderno na mesa conta a história e traz o código da porta do laboratório, que muda a cada partida.
+- O diamante no quarto abre só uma das duas prateleiras: a cura ou a doze com 16 cartuchos.
+- A porta de saída só abre depois da escolha, que fica guardada em `Fase.premio` para as próximas fases.
+- 6 zumbis, 4 caixas de 5 balas e 2 kits de 50 de vida.
 
 ## Arquivos em `Assets`
 
 | Arquivo | O que tem |
 | --- | --- |
 | `Fase.cs` | Regras e fluxo de todas as fases |
-| `Fase1.cs`, `Fase2.cs` | Objetivo e posições de cada fase |
+| `Fase1.cs`, `Fase2.cs`, `Fase3.cs` | Objetivo e posições de cada fase |
 | `Cenario.cs` | Céu, luz, chão, árvores e peças prontas |
-| `Cenario1.cs`, `Cenario2.cs` | Construções de cada fase |
-| `Item.cs` | Chave, caixa de balas e kit de vida |
-| `Jogador.cs` | Movimento, câmera e pistola |
+| `Cenario1.cs`, `Cenario2.cs`, `Cenario3.cs` | Construções de cada fase |
+| `Item.cs` | Chave, caixa de balas, kit de vida e diamante |
+| `Jogador.cs` | Movimento, câmera, pistola e doze |
 | `Zumbi.cs` | Tipos, perseguição e ataque |
 | `Boneco.cs`, `Modelo.cs` | Corpo, animação e modelos 3D |
 | `Pele.cs` | Texturas, pinheiros e arbustos |
@@ -58,4 +67,4 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Cenário
 
-`Assets/Resources/Cenario` guarda as texturas (grama, terra, parede, porta, madeira, casca, pedra, galho, céu, reboco, muro, mármore, água e as duas portas) e os três shaders que as usam. Para trocar uma textura, substitua a imagem mantendo o mesmo nome. Se uma faltar, a peça volta a ter cor lisa.
+`Assets/Resources/Cenario` guarda as texturas (grama, terra, parede, porta, madeira, casca, pedra, galho, céu, reboco, muro, mármore, água, assoalho, papel de parede, azulejo, piso do laboratório, tecido e as duas portas) e os quatro shaders que as usam. Para trocar uma textura, substitua a imagem mantendo o mesmo nome. Se uma faltar, a peça volta a ter cor lisa.

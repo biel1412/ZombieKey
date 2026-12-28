@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // O que todo cenario tem em comum: ceu, luz, chao, grama, arvores e pecas prontas.
-// Cada fase tem o seu proprio arquivo: Cenario1 (casa vermelha) e Cenario2 (praca).
+// Cada fase tem o seu proprio arquivo: Cenario1 (casa vermelha), Cenario2 (praca) e Cenario3 (casa por dentro).
 public abstract class Cenario
 {
     protected static readonly Color Vermelho = Kit.Cor(0xB3262B), VermelhoEscuro = Kit.Cor(0x8E1B22), Branco = Kit.Cor(0xEDE3D0);
@@ -35,6 +35,7 @@ public abstract class Cenario
     // Lugares onde nao nasce capim nem pedra
     protected virtual bool Ocupado(Vector2 p) { return false; }
     public virtual void Animar() { }
+    public virtual void AoEntrar() { } // quando o jogador sai do menu
     public virtual void AoPegarChave(int quantas) { }
 
     protected Cenario(Transform pai)
@@ -408,7 +409,13 @@ public abstract class Cenario
     // ---------- PORTA ----------
     protected void CriarPorta(Vector3 dobradica, string textura)
     {
-        porta = Kit.Grupo("Porta", raiz, dobradica);
+        porta = MontarPorta(raiz, dobradica, textura);
+    }
+
+    // Porta de 1,5 m que abre pelo lado esquerdo, com a frente para -z
+    protected static Transform MontarPorta(Transform pai, Vector3 dobradica, string textura)
+    {
+        Transform porta = Kit.Grupo("Porta", pai, dobradica);
         Color vp = Kit.Cor(0xD3202B);
         Material imagem = Pele.Mat(textura, Color.white);
         if (imagem != null)
@@ -428,6 +435,7 @@ public abstract class Cenario
             Peca(PrimitiveType.Sphere, porta, new Vector3(1.36f, 1.25f, -0.12f), Vector3.one * 0.13f, Kit.Cor(0xE9B93A));
             Caixa(porta, new Vector3(1.36f, 1.05f, -0.07f), new Vector3(0.12f, 0.2f, 0.05f), Metal);
         }
+        return porta;
     }
 
     static Mesh quadroDaPorta;

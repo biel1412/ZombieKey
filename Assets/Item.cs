@@ -1,23 +1,24 @@
 using UnityEngine;
 
-// Coisas que o jogador pega do chao: chave, caixa de balas e kit de vida.
+// Coisas que o jogador pega do chao: chave, caixa de balas, kit de vida e diamante.
 public class Item : MonoBehaviour
 {
-    public enum Tipo { Chave, Balas, Vida }
+    public enum Tipo { Chave, Balas, Vida, Diamante }
     public Tipo tipo;
     float altura;
 
-    public Color Cor { get { return Kit.Cor(tipo == Tipo.Chave ? 0xFFCB3D : tipo == Tipo.Balas ? 0xE8A53A : 0xE8463C); } }
+    public Color Cor { get { return Kit.Cor(tipo == Tipo.Diamante ? 0xFF3B5C : tipo == Tipo.Chave ? 0xFFCB3D : tipo == Tipo.Balas ? 0xE8A53A : 0xE8463C); } }
 
     public static Item Criar(Transform pai, Tipo tipo, Vector2 onde)
     {
-        float y = tipo == Tipo.Chave ? 1.25f : 0.75f;
+        float y = tipo == Tipo.Chave ? 1.25f : tipo == Tipo.Diamante ? 1.2f : 0.75f;
         Transform t = Kit.Grupo(tipo.ToString(), pai, new Vector3(onde.x, y, onde.y));
         Item it = t.gameObject.AddComponent<Item>();
         it.tipo = tipo;
         it.altura = y;
         if (tipo == Tipo.Chave) it.Chave(pai);
         else if (tipo == Tipo.Balas) it.CaixaDeBalas();
+        else if (tipo == Tipo.Diamante) it.Diamante();
         else it.KitDeVida();
         return it;
     }
@@ -64,6 +65,13 @@ public class Item : MonoBehaviour
             Kit.Peca(PrimitiveType.Cylinder, t, new Vector3(x, 0.24f, 0f), new Vector3(0.055f, 0.07f, 0.055f), latao, false, 0.5f);
             Kit.Peca(PrimitiveType.Sphere, t, new Vector3(x, 0.32f, 0f), new Vector3(0.05f, 0.09f, 0.05f), Kit.Cor(0xB8652A), false, 0.3f);
         }
+    }
+
+    void Diamante()
+    {
+        // Vermelho, como no desenho: coroa em cima e ponta embaixo
+        Kit.Forma(Kit.Diamante(), transform, Vector3.zero, Vector3.one * 0.5f, Cor, 0.7f);
+        Kit.Luz(transform, Vector3.up * 0.3f, Cor, 4f, 1.2f);
     }
 
     void KitDeVida()

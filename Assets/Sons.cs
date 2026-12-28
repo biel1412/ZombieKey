@@ -4,7 +4,7 @@ using UnityEngine;
 public static class Sons
 {
     const int Taxa = 22050;
-    static AudioClip tiro, vazio, passo, moeda, chave, dano, gemido, acerto, cura, vento, recarga;
+    static AudioClip tiro, vazio, passo, moeda, chave, dano, gemido, acerto, cura, vento, recarga, doze, bipe, erro, trava;
 
     delegate float Onda(float t);
 
@@ -26,6 +26,10 @@ public static class Sons
     static float Ruido() { return Random.Range(-1f, 1f); }
 
     public static AudioClip Tiro { get { return Criar(ref tiro, "Tiro", 0.35f, t => Ruido() * Mathf.Exp(-t * 22f) * 0.8f + Seno(110f - t * 150f, t) * Mathf.Exp(-t * 14f) * 0.6f); } }
+    public static AudioClip Doze { get { return Criar(ref doze, "Doze", 0.75f, t => Ruido() * Mathf.Exp(-t * 11f) + Seno(75f - t * 60f, t) * Mathf.Exp(-t * 9f) * 0.8f + (t > 0.42f ? Ruido() * Mathf.Exp(-(t - 0.42f) * 60f) * 0.4f : 0f)); } }
+    public static AudioClip Bipe { get { return Criar(ref bipe, "Bipe", 0.09f, t => Seno(1180f, t) * 0.25f); } }
+    public static AudioClip Erro { get { return Criar(ref erro, "Erro", 0.4f, t => (Seno(196f, t) > 0f ? 0.2f : -0.2f) * (t > 0.15f && t < 0.21f ? 0f : 1f)); } }
+    public static AudioClip Trava { get { return Criar(ref trava, "Trava", 0.9f, t => Ruido() * Mathf.Exp(-t * 60f) * 0.6f + Ruido() * 0.12f * Mathf.Sin(Mathf.Clamp01(t / 0.9f) * Mathf.PI) + Seno(70f, t) * 0.15f * Mathf.Exp(-t * 3f)); } }
     public static AudioClip Vazio { get { return Criar(ref vazio, "Vazio", 0.06f, t => Ruido() * Mathf.Exp(-t * 120f) * 0.5f); } }
     public static AudioClip Moeda { get { return Criar(ref moeda, "Moeda", 0.35f, t => Seno(t < 0.07f ? 988f : 1319f, t) * Mathf.Exp(-t * 9f) * 0.35f); } }
     public static AudioClip Chave { get { return Criar(ref chave, "Chave", 0.8f, t => Seno(t < 0.12f ? 523f : t < 0.24f ? 659f : t < 0.36f ? 784f : 1047f, t) * Mathf.Exp(-t * 3f) * 0.35f); } }
