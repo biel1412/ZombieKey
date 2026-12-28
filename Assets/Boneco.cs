@@ -46,7 +46,7 @@ public class Boneco
     }
 
     // Mesmo esqueleto, mas vestido com o modelo 3D texturizado
-    public Boneco(Transform pai, Modelo m, Color tom)
+    public Boneco(Transform pai, Modelo m, Color tom, string outraRoupa = null)
     {
         detalhado = true;
         Vector3[] j = m.juntas;
@@ -101,7 +101,7 @@ public class Boneco
         r.bones = ossos;
         r.rootBone = quadril;
         r.sharedMesh = m.malha;
-        r.sharedMaterial = m.Pele(tom);
+        r.sharedMaterial = m.Pele(tom, outraRoupa);
         r.updateWhenOffscreen = true;
 
         bracoE.localRotation = bracoD.localRotation = Quaternion.identity;

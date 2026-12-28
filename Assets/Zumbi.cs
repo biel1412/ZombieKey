@@ -2,12 +2,14 @@ using UnityEngine;
 
 public class Zumbi : MonoBehaviour
 {
-    public enum Tipo { Comum, Corredor, Brutamontes }
+    // Azul: grande, de camiseta azul. So cai com 4 tiros de pistola (na cabeca nao vale por dois) ou 1 de doze.
+    public enum Tipo { Comum, Corredor, Azul }
 
     const float DistanciaQueEnxerga = 11f;
     static readonly float[] Desvios = { 0f, 35f, -35f, 70f, -70f, 105f, -105f };
 
     Fase fase;
+    Tipo tipo;
     Boneco boneco;
     CharacterController corpo;
     Renderer[] partes;
@@ -25,11 +27,12 @@ public class Zumbi : MonoBehaviour
     public void Criar(Fase f, Vector2 onde, Tipo tipo)
     {
         fase = f;
+        this.tipo = tipo;
         jeito = Random.Range(0f, 10f);
-        vida = tipo == Tipo.Brutamontes ? 3 : tipo == Tipo.Corredor ? 1 : 2;
-        dano = tipo == Tipo.Brutamontes ? 30 : 20;
-        velocidade = tipo == Tipo.Brutamontes ? 2.7f : tipo == Tipo.Corredor ? 5.2f : 3.6f;
-        tamanho = tipo == Tipo.Brutamontes ? 1.28f : tipo == Tipo.Corredor ? 0.92f : Random.Range(0.97f, 1.06f);
+        vida = tipo == Tipo.Azul ? 4 : tipo == Tipo.Corredor ? 1 : 2;
+        dano = tipo == Tipo.Azul ? 30 : 20;
+        velocidade = tipo == Tipo.Azul ? 2.7f : tipo == Tipo.Corredor ? 5.2f : 3.6f;
+        tamanho = tipo == Tipo.Azul ? 1.28f : 1f; // so o azul e maior
         proximoGemido = Time.time + Random.Range(1f, 8f);
 
         gameObject.layer = Kit.CamadaZumbi;
@@ -43,14 +46,14 @@ public class Zumbi : MonoBehaviour
 
         // Vermelhos, como no desenho, com roupa rasgada
         Boneco.Cores c;
-        c.pele = Kit.Cor(tipo == Tipo.Corredor ? 0xE0483A : tipo == Tipo.Brutamontes ? 0xA3171F : 0xC92A2A);
-        c.camisa = Kit.Cor(tipo == Tipo.Corredor ? 0x6E2430 : tipo == Tipo.Brutamontes ? 0x3A1A22 : 0x7D1B22);
-        c.calca = Kit.Cor(tipo == Tipo.Brutamontes ? 0x2A2026 : 0x4A1C24);
+        c.pele = Kit.Cor(tipo == Tipo.Corredor ? 0xE0483A : tipo == Tipo.Azul ? 0xA3171F : 0xC92A2A);
+        c.camisa = Kit.Cor(tipo == Tipo.Corredor ? 0x6E2430 : tipo == Tipo.Azul ? 0x2450A0 : 0x7D1B22);
+        c.calca = Kit.Cor(tipo == Tipo.Azul ? 0x2A2026 : 0x4A1C24);
         c.sapato = Kit.Cor(0x23161A);
         // Cada tipo tem um tom diferente
-        Color tom = tipo == Tipo.Corredor ? Kit.Cor(0xFFD9C8) : tipo == Tipo.Brutamontes ? Kit.Cor(0xBFA6A6) : Color.white;
+        Color tom = tipo == Tipo.Corredor ? Kit.Cor(0xFFD9C8) : Color.white;
         Modelo modelo = Modelo.Carregar("Zumbi");
-        boneco = modelo != null ? new Boneco(transform, modelo, tom) : new Boneco(transform, c, true);
+        boneco = modelo != null ? new Boneco(transform, modelo, tom, tipo == Tipo.Azul ? "Zumbi/azul" : null) : new Boneco(transform, c, true);
         if (modelo == null) Enfeitar(tipo, c);
 
         partes = GetComponentsInChildren<Renderer>();
@@ -80,7 +83,7 @@ public class Zumbi : MonoBehaviour
         }
         for (int i = 0; i < 3; i++) // costelas aparecendo
             Kit.Caixa(boneco.tronco, new Vector3(0.09f, 0.2f + i * 0.055f, 0.128f), new Vector3(0.13f, 0.022f, 0.03f), osso);
-        if (tipo == Tipo.Brutamontes)
+        if (tipo == Tipo.Azul)
             for (int s = -1; s <= 1; s += 2)
             {
                 Kit.Peca(PrimitiveType.Sphere, boneco.tronco, new Vector3(s * 0.28f, 0.45f, 0f), Vector3.one * 0.27f, c.pele);
@@ -211,12 +214,12 @@ public class Zumbi : MonoBehaviour
         fase.TocarEm(Sons.Gemido, transform.position, 1f);
     }
 
-    public void LevarTiro(Vector3 onde, Vector3 dir, int forca = 1)
+    public void LevarTiro(Vector3 onde, Vector3 dir, int forca, bool deDoze)
     {
         if (morto) return;
         irritado = true;
-        bool cabeca = onde.y > transform.position.y + 1.4f * tamanho;
-        vida -= cabeca ? 2 * forca : forca;
+        bool cabeca = tipo != Tipo.Azul && onde.y > transform.position.y + 1.4f * tamanho;
+        vida -= tipo == Tipo.Azul && deDoze ? vida : cabeca ? 2 * forca : forca;
         dir.y = 0f;
         empurrao = dir.normalized * (cabeca || forca > 2 ? 7f : 5f) / tamanho;
         golpe = -1f;

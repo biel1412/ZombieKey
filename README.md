@@ -26,7 +26,8 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Fase 1: a casa vermelha
 
-- 20 balas e 8 zumbis de três tipos: comum (2 tiros), corredor (1 tiro) e brutamontes (3 tiros). Tiro na cabeça vale por dois.
+- 20 balas e 8 zumbis: comum (2 tiros), corredor (1 tiro) e o grande de camiseta azul (4 tiros de pistola ou 1 de doze).
+- Tiro na cabeça vale por dois, menos no de camiseta azul.
 - Cada zumbi solta 1 moeda. A loja no telhado vende 50 de vida por 3 moedas.
 - A porta só abre com a chave.
 
@@ -34,7 +35,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 - Começa ao passar pela porta da fase 1, com vida cheia e 10 balas.
 - 4 chaves abrem a porta da casa: atrás da fonte, dentro da piscina, atrás do pinheiro e na frente do prédio.
-- 11 zumbis, 8 caixas de 5 balas (40 no total) e 2 kits de 50 de vida.
+- 11 zumbis (2 de camiseta azul), 8 caixas de 5 balas (40 no total) e 2 kits de 50 de vida.
 - No menu, as teclas 1, 2 e 3 escolhem a fase.
 
 ## Fase 3: a casa e o laboratório
@@ -43,7 +44,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 - O caderno na mesa conta a história e traz o código da porta do laboratório, que muda a cada partida.
 - O diamante no quarto abre só uma das duas prateleiras: a cura ou a doze com 16 cartuchos.
 - A porta de saída só abre depois da escolha, que fica guardada em `Fase.premio` para as próximas fases.
-- 6 zumbis, 4 caixas de 5 balas e 2 kits de 50 de vida.
+- 6 zumbis (1 de camiseta azul), 4 caixas de 5 balas e 2 kits de 50 de vida.
 
 ## Arquivos em `Assets`
 
@@ -63,7 +64,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Personagens
 
-`Assets/Resources/Jogador` e `Assets/Resources/Zumbi` guardam a malha (`malha.bytes`) e a textura (`textura.jpg`) de cada personagem, montadas a partir de imagens de frente e de costas. Sem esses arquivos, o jogo usa bonecos simples.
+`Assets/Resources/Jogador` e `Assets/Resources/Zumbi` guardam a malha (`malha.bytes`) e a textura (`textura.jpg`) de cada personagem, montadas a partir de imagens de frente e de costas. `Zumbi/azul.jpg` é a roupa do zumbi grande. Sem esses arquivos, o jogo usa bonecos simples.
 
 ## Cenário
 

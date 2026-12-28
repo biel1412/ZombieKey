@@ -348,7 +348,7 @@ public class Jogador : MonoBehaviour
         {
             fase.acertos++;
             UltimoAcerto = Time.time;
-            foreach (KeyValuePair<Zumbi, Ferida> f in feridos) f.Key.LevarTiro(f.Value.onde, c.forward, f.Value.forca);
+            foreach (KeyValuePair<Zumbi, Ferida> f in feridos) f.Key.LevarTiro(f.Value.onde, c.forward, f.Value.forca, UsandoDoze);
         }
 
         ultimoTiro = Time.time;

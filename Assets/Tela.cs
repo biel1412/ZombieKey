@@ -11,6 +11,7 @@ public class Tela : MonoBehaviour
 
     float u, w, h, vidaLenta = 1f;
     GUIStyle estilo;
+    readonly GUIContent conteudo = new GUIContent();
 
     void Update()
     {
@@ -133,7 +134,7 @@ public class Tela : MonoBehaviour
         if (fase.jogador.NaEscada) { tecla = "W"; dica = "Subir (S desce)"; }
         else dica = fase.Dica;
         if (dica == "") return;
-        float l = (dica.Length * 1.55f + 12f) * u, x = (w - l) / 2f, y = h * 0.68f;
+        float l = Largura(dica, 2.8f) + 11f * u, x = (w - l) / 2f, y = h * 0.68f;
         Painel(x, y, l, 7 * u);
         Bloco(x + 1.5f * u, y + 1.5f * u, 4 * u, 4 * u, Creme, 0.8f * u);
         Texto(x + 1.5f * u, y + 1.5f * u, 4 * u, 4 * u, tecla, 2.6f, Color.black, TextAnchor.MiddleCenter, false);
@@ -173,16 +174,27 @@ public class Tela : MonoBehaviour
             for (int i = 0; i < 6; i++) // sombra perto da dobra
                 Bloco(p == 0 ? px + (55.7f - i) * u : px, y, i * u, 72 * u, new Color(0.25f, 0.15f, 0.05f, 0.05f), 0f);
             string[] linhas = fase.Caderno[p].Split('\n');
+            float letra = LetraQueCabe(47 * u);
             float ly = y + 6.8f * u;
             foreach (string l in linhas)
             {
                 bool grande = l.StartsWith("#"), alerta = l.StartsWith("!");
-                Texto(px + 5 * u, ly, 47 * u, grande ? 9.2f * u : 4.6f * u, grande || alerta ? l.Substring(1) : l, grande ? 8f : 2.9f,
+                Texto(px + 5 * u, ly, 47 * u, grande ? 9.2f * u : 4.6f * u, grande || alerta ? l.Substring(1) : l, grande ? 8f : letra,
                       grande || alerta ? TintaVermelha : Tinta, grande ? TextAnchor.MiddleCenter : TextAnchor.LowerLeft, false);
                 ly += (grande ? 9.2f : 4.6f) * u;
             }
         }
         Texto(0, 87 * u, w, 6 * u, "Clique ou aperte E para fechar", 3f, Creme, TextAnchor.MiddleCenter);
+    }
+
+    // Maior letra, ate 2.9, em que todas as linhas do caderno cabem na pagina
+    float LetraQueCabe(float largura)
+    {
+        float maior = 1f;
+        foreach (string pagina in fase.Caderno)
+            foreach (string l in pagina.Split('\n'))
+                if (!l.StartsWith("#")) maior = Mathf.Max(maior, Largura(l.TrimStart('!'), 2.9f));
+        return 2.9f * Mathf.Min(1f, largura / maior);
     }
 
     // Teclas do teclado: 1 a 9, apagar (10), 0 (11) e sair (12). O mesmo retangulo serve para desenhar e clicar.
@@ -233,19 +245,19 @@ public class Tela : MonoBehaviour
     {
         float l = 56 * u;
         Bloco(0, 0, l, h, new Color(0.09f, 0.07f, 0.08f, 0.82f), 0f);
-        Texto(6 * u, 10 * u, l, 12 * u, "ZombieKey", 8f, Creme, TextAnchor.MiddleLeft);
+        Texto(6 * u, 10 * u, l - 10 * u, 12 * u, "ZombieKey", 8f, Creme, TextAnchor.MiddleLeft);
         Texto(6 * u, 22 * u, l, 5 * u, "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
         Controles(6 * u, 36 * u);
         Botao(6 * u, 80 * u, 40 * u, "Clique para jogar");
-        Texto(6 * u, 90 * u, 40 * u, 5 * u, "Teclas 1, 2 e 3 escolhem a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
+        Texto(6 * u, 90 * u, 40 * u, 5 * u, "1, 2 ou 3 escolhe a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
     }
 
     void Controles(float x, float y)
     {
         for (int i = 0; i < Teclas.GetLength(0); i++)
         {
-            Texto(x, y + i * 5.6f * u, 18 * u, 5 * u, Teclas[i, 0], 2.7f, Creme, TextAnchor.MiddleLeft);
-            Texto(x + 21 * u, y + i * 5.6f * u, 22 * u, 5 * u, Teclas[i, 1], 2.7f, Apagado, TextAnchor.MiddleLeft);
+            Texto(x, y + i * 5.6f * u, 25 * u, 5 * u, Teclas[i, 0], 2.7f, Creme, TextAnchor.MiddleLeft);
+            Texto(x + 26 * u, y + i * 5.6f * u, 18 * u, 5 * u, Teclas[i, 1], 2.7f, Apagado, TextAnchor.MiddleLeft);
         }
     }
 
@@ -303,10 +315,19 @@ public class Tela : MonoBehaviour
         GUI.DrawTexture(new Rect(x, y, l, a), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, c, 0f, Mathf.Min(canto, Mathf.Min(l, a) / 2f));
     }
 
-    void Texto(float x, float y, float l, float a, string t, float tamanho, Color c, TextAnchor onde, bool sombra = true)
+    // Largura do texto na tela. A letra muda de um computador para outro, entao e preciso medir.
+    float Largura(string t, float tamanho)
     {
         estilo.fontSize = Mathf.Max(9, (int)(tamanho * u));
         estilo.fontStyle = FontStyle.Bold;
+        conteudo.text = t;
+        return estilo.CalcSize(conteudo).x;
+    }
+
+    void Texto(float x, float y, float l, float a, string t, float tamanho, Color c, TextAnchor onde, bool sombra = true)
+    {
+        float larg = Largura(t, tamanho);
+        if (larg > l) estilo.fontSize = Mathf.Max(8, (int)(estilo.fontSize * l / larg)); // diminui ate caber
         estilo.alignment = onde;
         if (sombra)
         {

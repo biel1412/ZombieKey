@@ -70,13 +70,15 @@ public class Modelo
         return new Vector3(x, y, z);
     }
 
-    public Material Pele(Color tom)
+    // outraRoupa: imagem em Resources usada no lugar da textura normal
+    public Material Pele(Color tom, string outraRoupa = null)
     {
-        string chave = tom.r + "|" + tom.g + "|" + tom.b;
+        string chave = tom.r + "|" + tom.g + "|" + tom.b + "|" + outraRoupa;
         Material m;
         if (tons.TryGetValue(chave, out m) && m != null) return m;
         m = new Material(Kit.Mat(Color.white));
-        m.mainTexture = textura;
+        Texture2D outra = outraRoupa == null ? null : Resources.Load<Texture2D>(outraRoupa);
+        m.mainTexture = outra != null ? outra : textura;
         m.color = tom;
         tons[chave] = m;
         return m;

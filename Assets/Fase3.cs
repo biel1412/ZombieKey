@@ -22,7 +22,7 @@ public class Fase3 : Fase
     };
     static readonly Zumbi.Tipo[] tipos =
     {
-        Zumbi.Tipo.Comum, Zumbi.Tipo.Brutamontes, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor
+        Zumbi.Tipo.Comum, Zumbi.Tipo.Azul, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor
     };
     static readonly Vector2[] caixas = { new Vector2(-15.2f, -7f), new Vector2(-5f, 1.6f), new Vector2(0f, 6.6f), new Vector2(18.6f, -6.8f) };
     static readonly Vector2[] kits = { new Vector2(-3.4f, -7f), new Vector2(0f, -6.9f) };
@@ -58,8 +58,8 @@ public class Fase3 : Fase
         {
             return new[]
             {
-                "Se você está lendo isto,\neu não consegui voltar.\n\nEscondi um diamante no quarto,\nao lado da cama. Ele abre uma\ndas duas prateleiras de vidro\nda sala do laboratório.\n\nEm uma está a cura.\nNa outra, uma doze com\nmunição extra.",
-                "!ATENÇÃO: o diamante só pode\n!ser usado UMA vez. Só dá para\n!abrir UMA prateleira.\nEscolha bem.\n\nE cuidado: o laboratório está\ninfestado.\n\nCódigo da porta:\n#" + codigo
+                "Se você está lendo isto,\neu não consegui voltar.\n\nEscondi um diamante no\nquarto, ao lado da cama.\nEle abre uma das duas\nprateleiras de vidro do\nlaboratório.\n\nEm uma está a cura.\nNa outra, uma doze com\nmunição extra.",
+                "!ATENÇÃO: o diamante só\n!funciona UMA vez e abre\n!UMA prateleira só.\nEscolha bem.\n\nE cuidado: o laboratório\nestá infestado.\n\nCódigo da porta:\n#" + codigo
             };
         }
     }

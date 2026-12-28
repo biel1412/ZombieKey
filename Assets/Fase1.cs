@@ -21,7 +21,7 @@ public class Fase1 : Fase
     };
     static readonly Zumbi.Tipo[] tipos =
     {
-        Zumbi.Tipo.Comum, Zumbi.Tipo.Brutamontes, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor,
+        Zumbi.Tipo.Comum, Zumbi.Tipo.Azul, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor,
         Zumbi.Tipo.Comum, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum
     };
     protected override Vector2 InicioJogador { get { return new Vector2(9.5f, 14f); } }
