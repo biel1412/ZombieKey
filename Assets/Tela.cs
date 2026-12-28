@@ -35,6 +35,7 @@ public class Tela : MonoBehaviour
         if (fase.NoMenu) { Menu(); return; }
         if (fase.Acabou) { Fim(); return; }
         if (fase.Pausado) { Pausa(); return; }
+        if (fase.NaCena) { Cena(); return; }
         if (fase.NoPainel) { if (fase.Digitado != null) Teclado(); else Caderno(); return; }
         Dano();
         Bolsa();
@@ -157,6 +158,80 @@ public class Tela : MonoBehaviour
         }
     }
 
+    // ---------- CENAS ----------
+    static Rect Opcao(int i, int quantas)
+    {
+        float u = Mathf.Min(Screen.height / 100f, Screen.width / 130f), l = 44 * u, vao = 4 * u;
+        return new Rect(Screen.width / 2f - (quantas * l + (quantas - 1) * vao) / 2f + i * (l + vao), Screen.height - 21 * u, l, 9 * u);
+    }
+
+    // Opcao clicada, ou -1
+    public static int OpcaoEm(Vector2 mouse, int quantas)
+    {
+        for (int i = 0; i < quantas; i++) if (Opcao(i, quantas).Contains(mouse)) return i;
+        return -1;
+    }
+
+    void Cena()
+    {
+        Cena c = fase.cena;
+        if (c.escuro > 0f) Bloco(0, 0, w, h, new Color(0f, 0f, 0f, c.escuro), 0f);
+        if (c.TemFinal) { FimDoJogo(c); return; }
+        Bloco(0, 0, w, 9 * u, Color.black, 0f); // faixas de cinema
+        Bloco(0, h - 9 * u, w, 9 * u, Color.black, 0f);
+        if (c.Texto == null) return;
+
+        float l = 112 * u, x = (w - l) / 2f;
+        if (c.Opcoes != null)
+        {
+            Bloco(x, h - 36 * u, l, 27.5f * u, Fundo, 1.6f * u);
+            Texto(x + 4 * u, h - 34 * u, l - 8 * u, 9 * u, c.Texto, 4f, Creme, TextAnchor.MiddleCenter);
+            for (int i = 0; i < c.Opcoes.Length; i++)
+            {
+                Rect r = Opcao(i, c.Opcoes.Length);
+                Bloco(r.x, r.y, r.width, r.height, r.Contains(Entrada.Mouse) ? Kit.Cor(0xFFE08A) : Amarelo, 2 * u);
+                Texto(r.x + 2 * u, r.y, r.width - 4 * u, r.height, (i + 1) + "  " + c.Opcoes[i], 3.4f, Kit.Cor(0x2A1D10), TextAnchor.MiddleCenter, false);
+            }
+            return;
+        }
+        string[] linhas = Quebrar(c.Texto, 3.6f, l - 12 * u);
+        float a = (14.5f + linhas.Length * 5.4f) * u, y = h - 7 * u - a;
+        Bloco(x, y, l, a, Fundo, 1.6f * u);
+        Texto(x + 6 * u, y + 2 * u, 40 * u, 5 * u, c.Quem, 3.2f, c.Quem == "ELA" ? Kit.Cor(0xF2A6B4) : Amarelo, TextAnchor.MiddleLeft);
+        for (int i = 0; i < linhas.Length; i++)
+            Texto(x + 6 * u, y + (7.6f + i * 5.4f) * u, l - 12 * u, 5.4f * u, linhas[i], 3.6f, Creme, TextAnchor.MiddleLeft);
+        Texto(x + 6 * u, y + a - 5.8f * u, l - 12 * u, 4 * u, "Clique para continuar", 2.3f, Apagado, TextAnchor.MiddleRight);
+    }
+
+    // Parte o texto em linhas que cabem na largura
+    string[] Quebrar(string t, float tamanho, float largura)
+    {
+        System.Collections.Generic.List<string> linhas = new System.Collections.Generic.List<string>();
+        string linha = "";
+        foreach (string p in t.Split(' '))
+        {
+            string junto = linha == "" ? p : linha + " " + p;
+            if (linha != "" && Largura(junto, tamanho) > largura) { linhas.Add(linha); linha = p; }
+            else linha = junto;
+        }
+        linhas.Add(linha);
+        return linhas.ToArray();
+    }
+
+    void FimDoJogo(Cena c)
+    {
+        float t = Time.time - c.inicioDoFinal;
+        Color creme = Creme, amarelo = Amarelo, apagado = Apagado;
+        creme.a = Mathf.Clamp01(t / 1.2f);
+        amarelo.a = Mathf.Clamp01((t - 0.8f) / 1.2f);
+        apagado.a = Mathf.Clamp01((t - 2f) * 1.5f) * 0.75f;
+        Texto(0, h / 2f - 27 * u, w, 22 * u, "FIM", 18f, creme, TextAnchor.MiddleCenter);
+        Texto(0, h / 2f - 4 * u, w, 12 * u, "ZombieKey", 9f, amarelo, TextAnchor.MiddleCenter);
+        Texto(0, h / 2f + 11 * u, w, 6 * u, c.final, 3.4f, creme, TextAnchor.MiddleCenter);
+        Texto(0, h - 19 * u, w, 5 * u, "Clique para voltar ao menu. R joga esta fase de novo", 2.7f, apagado, TextAnchor.MiddleCenter);
+        if (c.recadoDoFinal != "") Texto(0, h - 11 * u, w, 5 * u, c.recadoDoFinal, 2.5f, apagado, TextAnchor.MiddleCenter);
+    }
+
     // ---------- CADERNO E TECLADO DA PORTA ----------
     static readonly Color Papel = Kit.Cor(0xE9DDBF), Tinta = Kit.Cor(0x2B2A3C), TintaVermelha = Kit.Cor(0xA3201F);
 
@@ -249,7 +324,8 @@ public class Tela : MonoBehaviour
         Texto(6 * u, 22 * u, l, 5 * u, "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
         Controles(6 * u, 36 * u);
         Botao(6 * u, 80 * u, 40 * u, "Clique para jogar");
-        Texto(6 * u, 90 * u, 40 * u, 5 * u, "1 a 4 escolhe a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
+        Texto(6 * u, 90 * u, 40 * u, 5 * u, "1 a " + Fase.UltimaFase + " escolhe a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
+        if (fase.OpcaoDoMenu != "") Texto(6 * u, 27.5f * u, 46 * u, 5 * u, fase.OpcaoDoMenu, 2.6f, Creme, TextAnchor.MiddleLeft);
     }
 
     void Controles(float x, float y)
@@ -268,7 +344,7 @@ public class Tela : MonoBehaviour
         Texto(x, 12 * u, 44 * u, 10 * u, "Pausado", 7f, Creme, TextAnchor.MiddleLeft);
         Controles(x, 28 * u);
         Botao(x, 74 * u, 44 * u, "Clique para continuar");
-        Texto(x, 84 * u, 44 * u, 5 * u, "R recomeça a fase", 2.7f, Apagado, TextAnchor.MiddleCenter);
+        if (!fase.Vencida) Texto(x, 84 * u, 44 * u, 5 * u, "R recomeça a fase", 2.7f, Apagado, TextAnchor.MiddleCenter);
     }
 
     void Fim()

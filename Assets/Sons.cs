@@ -4,7 +4,7 @@ using UnityEngine;
 public static class Sons
 {
     const int Taxa = 22050;
-    static AudioClip tiro, vazio, passo, moeda, chave, dano, gemido, acerto, cura, vento, recarga, doze, bipe, erro, trava;
+    static AudioClip tiro, vazio, passo, moeda, chave, dano, gemido, acerto, cura, vento, recarga, doze, bipe, erro, trava, choro, tema;
 
     delegate float Onda(float t);
 
@@ -66,6 +66,41 @@ public static class Sons
                 float serra = (fase - Mathf.Floor(fase)) * 2f - 1f;
                 f += (serra + Ruido() * 0.25f - f) * 0.12f;
                 return f * Mathf.Sin(Mathf.Clamp01(t / 1.3f) * Mathf.PI) * 1.4f;
+            });
+        }
+    }
+
+    // Solucos: ar tremido com um fio de voz que vai caindo
+    public static AudioClip Choro
+    {
+        get
+        {
+            float f = 0f;
+            return Criar(ref choro, "Choro", 2.4f, t =>
+            {
+                f += (Ruido() - f) * 0.25f;
+                float n = t % 0.8f, puxada = Mathf.Sin(Mathf.Clamp01(n / 0.5f) * Mathf.PI) * (0.6f + 0.4f * Mathf.Sin(t * 38f));
+                return puxada * (f * 0.5f + Seno(290f - n * 90f, t) * 0.12f);
+            });
+        }
+    }
+
+    // Musica curta do final: quatro acordes lentos
+    static readonly float[] Acordes = { 262f, 330f, 392f, 196f, 247f, 294f, 220f, 262f, 330f, 175f, 220f, 262f };
+    public static AudioClip Tema
+    {
+        get
+        {
+            return Criar(ref tema, "Tema", 12f, t =>
+            {
+                int a = Mathf.Min(3, (int)(t / 3f));
+                float n = t - a * 3f, soma = 0f;
+                for (int i = 0; i < 3; i++)
+                {
+                    float d = n - i * 0.35f;
+                    if (d > 0f) soma += (Seno(Acordes[a * 3 + i], t) + Seno(Acordes[a * 3 + i] * 2f, t) * 0.3f) * Mathf.Exp(-d * 1.1f) * Mathf.Clamp01(d * 40f);
+                }
+                return soma * 0.16f * Mathf.Clamp01((3f - n) * 10f);
             });
         }
     }

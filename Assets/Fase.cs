@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Regras e fluxo comuns a todas as fases: menu, pausa, itens, porta e combate.
-// Cada fase tem o seu arquivo (Fase1, Fase2, Fase3, Fase4...) com mapa, zumbis e objetivos.
+// Cada fase tem o seu arquivo (Fase1 a Fase5) com mapa, zumbis e objetivos.
 // Outros arquivos:
 //   Jogador (movimento, camera, tiro) | Zumbi | Boneco (corpo animado) | Item (chave, balas, vida)
-//   Cenario (ambiente) | Tela (menus e painel) | Sons | Entrada (teclas) | Kit e Pele (ferramentas)
+//   Amada | Cena (conversas, escolhas e final) | Cenario (ambiente) | Tela (menus e painel) | Sons | Entrada (teclas) | Kit e Pele (ferramentas)
 public abstract class Fase : MonoBehaviour
 {
-    public const int UltimaFase = 4;
+    public const int UltimaFase = 5;
     public const int VidaMaxima = 100;
     public const int CuraDoKit = 50;
 
@@ -37,9 +37,20 @@ public abstract class Fase : MonoBehaviour
     protected virtual bool ContinuaDaAnterior { get { return false; } }
     // Falso nas fases que terminam de outro jeito, sem passar por uma porta
     protected virtual bool SaiPelaPorta { get { return true; } }
+    // Passagens para andar livremente entre os cenarios. Os que ja foram vencidos continuam la, sem zumbis.
+    protected virtual bool TemVolta { get { return false; } }           // para o cenario anterior
+    protected virtual Vector3 LugarDaVolta { get { return cenario.posPorta; } }
+    protected virtual string TextoDaVolta { get { return ""; } }
+    protected virtual string TextoDaIda { get { return "Abrir a porta"; } } // para o proximo, depois de vencer
+    protected virtual Vector3 LugarDaIda { get { return cenario.posPorta; } }
+    // Onde o jogador aparece se o cenario anterior ainda nao tinha sido aberto (fase escolhida no menu)
+    protected virtual Vector2 InicioDaVisita { get { return InicioJogador; } }
     // Chamados a cada quadro de jogo e a cada zumbi derrotado
     protected virtual void AoJogar() { }
     protected virtual void AoMorrerZumbi() { }
+    // Chamados quando a fase fica pronta e quando o jogador sai do menu pela primeira vez
+    protected virtual void AoMontar() { }
+    protected virtual void AoComecar() { }
     // O que falta para a porta final abrir. Nas fases com chaves, sao as chaves.
     public virtual bool PodeSair { get { return TemChaves; } }
     protected virtual string DicaDaSaida
@@ -62,6 +73,9 @@ public abstract class Fase : MonoBehaviour
     public virtual string RecadoDoTeclado { get { return ""; } }
     // Fase aberta direto pelo menu, sem nada das anteriores
     protected virtual void ComecarDoMenu() { }
+    // Linha a mais no menu, quando a fase pode comecar de dois jeitos
+    public virtual string OpcaoDoMenu { get { return ""; } }
+    protected virtual void TrocarOpcaoDoMenu() { }
     protected virtual void UsarPainel() { FecharPainel(); }
     // O que o jogador carrega, para mostrar no painel das fases sem chaves
     public virtual string Bolsa { get { return ""; } }
@@ -70,13 +84,17 @@ public abstract class Fase : MonoBehaviour
     public enum Premio { Nenhum, Cura, Doze }
     // Escolha feita na fase 3. As proximas fases e o final do jogo dependem dela.
     public static Premio premio;
+    protected static bool conversaVista; // a conversa da largada so aparece uma vez por partida
     static bool temSobra;
     static int vidaQueSobrou, balasQueSobraram, cartuchosQueSobraram;
 
     // ---------- ESTADO ----------
-    enum Estado { Menu, Jogando, Painel, Pausado, Venceu, Perdeu }
+    enum Estado { Menu, Jogando, Painel, Cena, Pausado, Venceu, Perdeu }
     Estado estado;
-    static bool pularMenu;
+    static bool pularMenu, abrirVencida;
+    static readonly Dictionary<int, Fase> guardadas = new Dictionary<int, Fase>(); // cenarios desligados, do jeito que ficaram
+    public bool Vencida { get; private set; }
+    AudioSource vento;
 
     [System.NonSerialized] public int vida = VidaMaxima, balas, cartuchos, chaves, moedas, tiros, acertos, mortos;
     [System.NonSerialized] public float tempo, inicioDoControle, fimDoDano, fimDoAviso, fimDaPartida;
@@ -85,6 +103,8 @@ public abstract class Fase : MonoBehaviour
     [System.NonSerialized] public readonly List<Zumbi> zumbis = new List<Zumbi>();
 
     [System.NonSerialized] public Cenario cenario;
+    public readonly Cena cena = new Cena();
+    bool comecou;
     readonly List<Item> itens = new List<Item>();
     AudioSource som;
     readonly List<Transform> moedasNoChao = new List<Transform>();
@@ -92,6 +112,7 @@ public abstract class Fase : MonoBehaviour
     public bool NoMenu { get { return estado == Estado.Menu; } }
     public bool Jogando { get { return estado == Estado.Jogando; } }
     public bool NoPainel { get { return estado == Estado.Painel; } }
+    public bool NaCena { get { return estado == Estado.Cena; } }
     public bool Pausado { get { return estado == Estado.Pausado; } }
     public bool Venceu { get { return estado == Estado.Venceu; } }
     public bool Acabou { get { return estado == Estado.Venceu || estado == Estado.Perdeu; } }
@@ -103,7 +124,10 @@ public abstract class Fase : MonoBehaviour
     static void Comecar()
     {
         pularMenu = false;
+        abrirVencida = false;
+        guardadas.Clear();
         temSobra = false;
+        conversaVista = false;
         premio = Premio.Nenhum;
         Abrir(1);
     }
@@ -112,7 +136,8 @@ public abstract class Fase : MonoBehaviour
     {
         Time.timeScale = 1f;
         GameObject g = new GameObject("Fase " + numero);
-        if (numero == 4) g.AddComponent<Fase4>();
+        if (numero == 5) g.AddComponent<Fase5>();
+        else if (numero == 4) g.AddComponent<Fase4>();
         else if (numero == 3) g.AddComponent<Fase3>();
         else if (numero == 2) g.AddComponent<Fase2>();
         else g.AddComponent<Fase1>();
@@ -125,24 +150,74 @@ public abstract class Fase : MonoBehaviour
         if (!direto) // quem escolhe a fase no menu comeca do zero
         {
             temSobra = false;
+            conversaVista = false;
             premio = Premio.Nenhum;
+            foreach (Fase f in guardadas.Values) if (f != null) Destroy(f.gameObject);
+            guardadas.Clear();
         }
         gameObject.SetActive(false);
         Destroy(gameObject);
         Abrir(numero);
     }
 
+    // Vai para outro cenario sem apagar este
+    void IrPara(int numero)
+    {
+        guardadas[Numero] = this;
+        gameObject.SetActive(false);
+        Fase outra;
+        if (guardadas.TryGetValue(numero, out outra) && outra != null)
+        {
+            guardadas.Remove(numero);
+            outra.Retomar(this);
+            return;
+        }
+        temSobra = true;
+        vidaQueSobrou = vida;
+        balasQueSobraram = balas;
+        cartuchosQueSobraram = cartuchos;
+        abrirVencida = numero < Numero;
+        pularMenu = true;
+        Abrir(numero);
+    }
+
+    void Retomar(Fase de)
+    {
+        gameObject.SetActive(true);
+        vida = de.vida;
+        balas = de.balas;
+        cartuchos = de.cartuchos;
+        cenario.Retomar();
+        vento.Play();
+        jogador.MeiaVolta();
+        if (Vencida) TirarZumbis();
+        Entrar();
+        Avisar(Vencida ? "Está tudo quieto por aqui" : "", 2.5f);
+    }
+
+    void TirarZumbis()
+    {
+        for (int i = zumbis.Count - 1; i >= 0; i--)
+        {
+            if (zumbis[i] != null && zumbis[i].Morto) continue; // os corpos ficam
+            if (zumbis[i] != null) Destroy(zumbis[i].gameObject);
+            zumbis.RemoveAt(i);
+        }
+    }
+
     protected void Start()
     {
+        Vencida = abrirVencida;
+        abrirVencida = false;
         som = gameObject.AddComponent<AudioSource>();
-        AudioSource vento = gameObject.AddComponent<AudioSource>();
+        vento = gameObject.AddComponent<AudioSource>();
         vento.clip = Sons.Vento;
         vento.loop = true;
         vento.volume = 0.35f;
         vento.Play();
 
         balas = BalasIniciais;
-        if (ContinuaDaAnterior && temSobra)
+        if ((ContinuaDaAnterior || Vencida) && temSobra)
         {
             vida = vidaQueSobrou;
             balas = balasQueSobraram;
@@ -150,23 +225,34 @@ public abstract class Fase : MonoBehaviour
         }
         else ComecarDoMenu();
         cenario = CriarCenario();
-        foreach (Vector2 p in PosChaves) itens.Add(Item.Criar(transform, Item.Tipo.Chave, p));
-        foreach (Vector2 p in CaixasDeBalas) itens.Add(Item.Criar(transform, Item.Tipo.Balas, p));
-        foreach (Vector2 p in KitsDeVida) itens.Add(Item.Criar(transform, Item.Tipo.Vida, p));
-        foreach (Vector2 p in Diamantes) itens.Add(Item.Criar(transform, Item.Tipo.Diamante, p));
+        if (Vencida) // visita: so o cenario, com as chaves ja usadas
+        {
+            chaves = TotalChaves;
+            cenario.AoPegarChave(chaves);
+            comecou = true;
+        }
+        else
+        {
+            foreach (Vector2 p in PosChaves) itens.Add(Item.Criar(transform, Item.Tipo.Chave, p));
+            foreach (Vector2 p in CaixasDeBalas) itens.Add(Item.Criar(transform, Item.Tipo.Balas, p));
+            foreach (Vector2 p in KitsDeVida) itens.Add(Item.Criar(transform, Item.Tipo.Vida, p));
+            foreach (Vector2 p in Diamantes) itens.Add(Item.Criar(transform, Item.Tipo.Diamante, p));
+        }
         jogador = Kit.Grupo("Jogador", transform, Vector3.zero).gameObject.AddComponent<Jogador>();
-        jogador.Criar(this, InicioJogador, GiroInicial);
+        jogador.Criar(this, Vencida ? InicioDaVisita : InicioJogador, GiroInicial);
         if (ContinuaDaAnterior && premio == Premio.Doze) jogador.GanharDoze(0); // ja vem com ela
-        for (int i = 0; i < PosZumbis.Length; i++)
+        for (int i = 0; i < PosZumbis.Length && !Vencida; i++)
         {
             Zumbi z = Kit.Grupo("Zumbi", transform, Vector3.zero).gameObject.AddComponent<Zumbi>();
             z.Criar(this, PosZumbis[i], Tipos[i]);
             zumbis.Add(z);
         }
+        AoMontar();
         gameObject.AddComponent<Tela>().fase = this;
 
         estado = Estado.Menu;
         if (pularMenu) Entrar();
+        if (Vencida) Avisar("Está tudo quieto por aqui", 2.5f);
     }
 
     // ==================== FLUXO ====================
@@ -177,8 +263,15 @@ public abstract class Fase : MonoBehaviour
         inicioDoControle = Time.time + 0.2f; // o clique do menu nao gasta bala
         Time.timeScale = 1f;
         TravarMouse(true);
-        if (tempo == 0f) Avisar(AvisoInicial, 4f);
+        if (comecou) return;
+        comecou = true;
+        Avisar(AvisoInicial, 4f);
+        AoComecar();
     }
+
+    // Tira o controle do jogador. Quem chama coloca os passos em "cena".
+    protected void ComecarCena() { estado = Estado.Cena; }
+    protected void SairDaCena() { Entrar(); }
 
     protected void AbrirPainel()
     {
@@ -189,7 +282,7 @@ public abstract class Fase : MonoBehaviour
 
     protected void FecharPainel() { Entrar(); }
 
-    static void TravarMouse(bool travar)
+    public static void TravarMouse(bool travar)
     {
         Cursor.lockState = travar ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !travar;
@@ -205,13 +298,25 @@ public abstract class Fase : MonoBehaviour
         {
             case Estado.Menu:
                 if (Entrada.Atirar) Entrar();
+                else if (Entrada.Fase == Numero && OpcaoDoMenu != "")
+                {
+                    TrocarOpcaoDoMenu();
+                    Trocar(Numero, false);
+                }
                 else if (Entrada.Fase > 0 && Entrada.Fase <= UltimaFase && Entrada.Fase != Numero) Trocar(Entrada.Fase, false);
                 break;
             case Estado.Painel:
                 UsarPainel();
                 break;
-            case Estado.Pausado:
+            case Estado.Cena:
+                cena.Atualizar();
+                if (!cena.TemFinal || Time.time < cena.inicioDoFinal + 2f) break;
+                TravarMouse(false);
                 if (Entrada.Reiniciar) Trocar(Numero, true);
+                else if (Entrada.Atirar) Trocar(1, false);
+                break;
+            case Estado.Pausado:
+                if (Entrada.Reiniciar && !Vencida) Trocar(Numero, true); // em um cenario ja vencido nao ha o que recomecar
                 else if (Entrada.Atirar || Entrada.Pausar) Entrar();
                 break;
             case Estado.Jogando:
@@ -225,7 +330,7 @@ public abstract class Fase : MonoBehaviour
                 tempo += Time.deltaTime;
                 PegarItens();
                 AoJogar();
-                if (Entrada.Usar || (CliqueUsa && Entrada.Atirar)) Usar();
+                if (Time.time >= inicioDoControle && (Entrada.Usar || (CliqueUsa && Entrada.Atirar))) Usar();
                 break;
             default:
                 if (Venceu && SaiPelaPorta) cenario.porta.localRotation = Quaternion.Slerp(cenario.porta.localRotation, Quaternion.Euler(0f, 105f, 0f), Kit.Suave(4f));
@@ -234,11 +339,8 @@ public abstract class Fase : MonoBehaviour
                 {
                     if (Numero < UltimaFase)
                     {
-                        temSobra = true;
-                        vidaQueSobrou = vida;
-                        balasQueSobraram = balas;
-                        cartuchosQueSobraram = cartuchos;
-                        Trocar(Numero + 1, true);
+                        Vencida = true;
+                        IrPara(Numero + 1);
                     }
                     else Trocar(1, false);
                 }
@@ -263,6 +365,26 @@ public abstract class Fase : MonoBehaviour
     }
 
     protected void PorNoChao(Item.Tipo tipo, Vector2 onde) { itens.Add(Item.Criar(transform, tipo, onde)); }
+
+    // Sem municao nao da para terminar a fase, entao aparece mais uma caixa, perto mas nao ao lado do jogador
+    protected void SocorrerSemMunicao()
+    {
+        if (balas > 0 || cartuchos > 0 || TemNoChao(Item.Tipo.Balas)) return;
+        Vector3 p = jogador.transform.position;
+        Vector2 aqui = new Vector2(p.x, p.z), melhor = CaixasDeBalas[0];
+        float distancia = 999f;
+        foreach (Vector2 c in CaixasDeBalas)
+        {
+            float d = (c - aqui).magnitude;
+            if (d < 7f || d > distancia) continue;
+            distancia = d;
+            melhor = c;
+        }
+        PorNoChao(Item.Tipo.Balas, melhor);
+        Avisar("Tem mais uma caixa de balas por perto!", 3f);
+    }
+
+    protected void AcordarTodos() { foreach (Zumbi z in zumbis) if (z != null) z.Acordar(); }
 
     void PegarItens()
     {
@@ -321,17 +443,32 @@ public abstract class Fase : MonoBehaviour
 
     bool PertoDaPorta { get { return SaiPelaPorta && Vector3.Distance(jogador.transform.position, cenario.posPorta) < 2.3f; } }
 
+    bool Perto(Vector3 passagem)
+    {
+        Vector3 d = jogador.transform.position - passagem;
+        return Mathf.Abs(d.y) < 2f && new Vector2(d.x, d.z).magnitude < 2.3f;
+    }
+    // A casa por dentro (fase 3) so existe para quem ja passou por ela, porque guarda a escolha
+    bool PertoDaVolta { get { return TemVolta && (Numero != 4 || guardadas.ContainsKey(3)) && Perto(LugarDaVolta); } }
+    bool PertoDaIda { get { return Vencida && Numero < UltimaFase && Perto(LugarDaIda); } }
+
     // Texto que aparece quando da para apertar E
     public string Dica
     {
         get
         {
-            return PertoDaPorta ? DicaDaSaida : DicaExtra;
+            return PertoDaVolta ? TextoDaVolta : PertoDaIda ? TextoDaIda : PertoDaPorta ? DicaDaSaida : DicaExtra;
         }
     }
 
     void Usar()
     {
+        if (PertoDaVolta || PertoDaIda)
+        {
+            Tocar(Sons.Passo, 1f);
+            IrPara(PertoDaVolta ? Numero - 1 : Numero + 1);
+            return;
+        }
         if (!PertoDaPorta) { UsarExtra(); return; }
         if (PodeSair) { Tocar(Sons.Chave, 1f); Terminar(Estado.Venceu); return; }
         Tocar(Sons.Vazio, 1f);

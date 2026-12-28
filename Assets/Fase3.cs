@@ -210,7 +210,10 @@ public class Fase3 : Fase
     }
 
     // ---------- SAIDA ----------
+    // Antes da escolha, a porta da entrada leva de volta para a praca. Depois, leva para a fase 4.
+    protected override bool TemVolta { get { return premio == Premio.Nenhum; } }
+    protected override string TextoDaVolta { get { return "Voltar para a praça"; } }
+    protected override string TextoDaIda { get { return "Sair da casa"; } }
     public override bool PodeSair { get { return premio != Premio.Nenhum; } }
-    protected override string DicaDaSaida { get { return PodeSair ? "Sair da casa" : ""; } }
-    protected override string AvisoDaSaida { get { return "Ainda não! Primeiro, o laboratório."; } }
+    protected override string DicaDaSaida { get { return "Sair da casa"; } }
 }

@@ -20,6 +20,8 @@ public class Zumbi : MonoBehaviour
     bool irritado, morto, piscando;
     float fimPisca, golpe = -1f, proximoGolpe, trocarDirecao, proximoGemido, tempoMorto, passo, jeito;
     Vector3 passeio, empurrao, tombo;
+    Transform poca;
+    const float TempoDaPoca = 4f;
 
     public bool Morto { get { return morto; } }
     public bool Irritado { get { return irritado; } }
@@ -113,14 +115,14 @@ public class Zumbi : MonoBehaviour
             vel = 0f;
             float antes = golpe;
             golpe += Time.deltaTime;
-            if (antes < 0.42f && golpe >= 0.42f && dist < alcance + 0.35f && altura < 1.5f) fase.Machucar(dano);
+            if (antes < 0.42f && golpe >= 0.42f && dist < alcance + 0.35f && altura < 1.5f && Alcanca()) fase.Machucar(dano);
             if (golpe > 0.8f) { golpe = -1f; proximoGolpe = Time.time + 0.5f; }
         }
         else if (irritado)
         {
             dir = ate.normalized;
             vel = velocidade;
-            if (dist < alcance)
+            if (dist < alcance && Alcanca())
             {
                 vel = 0f;
                 if (altura < 1.5f && Time.time > proximoGolpe) golpe = 0f;
@@ -182,6 +184,13 @@ public class Zumbi : MonoBehaviour
         }
     }
 
+    // Porta fechada, vidro ou parede no meio: o golpe nao passa
+    bool Alcanca()
+    {
+        Vector3 peito = Vector3.up * 1.3f;
+        return !Physics.Linecast(transform.position + peito, fase.jogador.transform.position + peito, Kit.SoCenario);
+    }
+
     bool Enxerga()
     {
         Vector3 olho = Vector3.up * 1.5f;
@@ -198,6 +207,9 @@ public class Zumbi : MonoBehaviour
         }
         return -querIr;
     }
+
+    // Para as cenas: anda devagar
+    public void Arrastar(float rapidez) { velocidade = rapidez; }
 
     public void Acordar()
     {
@@ -255,7 +267,26 @@ public class Zumbi : MonoBehaviour
         Boneco.Girar(boneco.bracoD, -20f, 0f, 45f, s);
         Boneco.Girar(boneco.coxaE, -25f, 0f, -8f, s);
         Boneco.Girar(boneco.canelaE, 45f, 0f, 0f, s);
-        if (tempoMorto > 3f) transform.position += Vector3.down * 0.5f * Time.deltaTime;
-        if (tempoMorto > 5f) Destroy(gameObject);
+        if (poca == null) DerramarSangue();
+        float r = Mathf.Clamp01(tempoMorto / TempoDaPoca);
+        poca.localScale = Vector3.one * (1f - (1f - r) * (1f - r)); // cresce rapido e vai parando
+        if (tempoMorto > TempoDaPoca) enabled = false; // o corpo fica no cenario, mas nao gasta mais processamento
+    }
+
+    // Manchas embaixo do corpo, na altura do chao daquele lugar
+    void DerramarSangue()
+    {
+        Vector3 p = transform.position + tombo * 0.7f;
+        RaycastHit hit;
+        p.y = Physics.Raycast(p + Vector3.up, Vector3.down, out hit, 3f, Kit.SoCenario) ? hit.point.y : 0f;
+        poca = Kit.Grupo("Sangue", fase.transform, p);
+        Material m = Kit.Mat(Kit.Cor(0x4A1013));
+        for (int i = 0; i < 4; i++)
+        {
+            float raio = i == 0 ? 0.62f : Random.Range(0.22f, 0.4f);
+            Vector2 d = i == 0 ? Vector2.zero : Random.insideUnitCircle * 0.75f;
+            GameObject g = Kit.Forma(Pele.Disco(), poca, new Vector3(d.x, 0.012f + i * 0.002f, d.y), new Vector3(raio, 1f, raio * Random.Range(0.65f, 1f)), Color.white);
+            g.GetComponent<Renderer>().sharedMaterial = m;
+        }
     }
 }

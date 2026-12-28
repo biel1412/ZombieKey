@@ -9,6 +9,15 @@ public class Fase2 : Fase
     protected override string AvisoInicial { get { return "Ache as 4 chaves da casa"; } }
     protected override Cenario CriarCenario() { return new Cenario2(transform); }
 
+    // ---------- PASSAGENS ----------
+    // A placa atras da largada leva de volta para a floresta
+    protected override bool TemVolta { get { return true; } }
+    protected override string TextoDaVolta { get { return "Voltar para a floresta"; } }
+    static readonly Vector2 lugarDaPlaca = new Vector2(10.6f, -9.4f);
+    protected override void AoMontar() { cenario.Placa(lugarDaPlaca, 132f); }
+    protected override Vector3 LugarDaVolta { get { return new Vector3(lugarDaPlaca.x, 0f, lugarDaPlaca.y); } }
+    protected override string TextoDaIda { get { return "Entrar na casa"; } }
+
     // ---------- MAPA (x = esquerda/direita, y = frente/fundo) ----------
     static readonly Vector2[] chavesNoMapa =
     {
@@ -38,6 +47,7 @@ public class Fase2 : Fase
     static readonly Vector2[] kits = { new Vector2(18.4f, 13f), new Vector2(-18.8f, 2.4f) };
 
     protected override Vector2 InicioJogador { get { return new Vector2(9f, -8f); } }
+    protected override Vector2 InicioDaVisita { get { return new Vector2(-12.7f, 7.6f); } } // ao pe da escada da casa
     protected override float GiroInicial { get { return -48f; } }
     protected override Vector2[] PosChaves { get { return chavesNoMapa; } }
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }

@@ -150,7 +150,8 @@ public class Jogador : MonoBehaviour
         if (clarao.activeSelf && Time.time > ultimoTiro + 0.045f) MostrarTiro(false);
         if (!fase.Jogando)
         {
-            if (Time.timeScale > 0f) boneco.Pernas(passo, 0f, Kit.Suave(8f));
+            if (fase.NaCena) Encenar();
+            else if (Time.timeScale > 0f) boneco.Pernas(passo, 0f, Kit.Suave(8f));
             return;
         }
 
@@ -301,6 +302,147 @@ public class Jogador : MonoBehaviour
         }
     }
 
+    // ==================== CENAS ====================
+    public enum Pose { Parado, Apontando, Aplicando, Abraco, Ajoelhado, Deitado }
+    public Pose pose;            // usada quando a fase esta em uma cena
+    public Transform parceiro;   // para quem ele aponta ou quem ele abraca
+    Transform frasco;
+
+    // Poe o jogador em um lugar da cena, virado para um ponto
+    public void Posicionar(Vector3 onde, Vector3 olhandoPara, Pose novaPose)
+    {
+        corpo.enabled = false; // o corpo fisico nao deixa mudar de lugar direto
+        transform.position = onde;
+        corpo.enabled = true;
+        vel = Vector3.zero;
+        quedaY = 0f;
+        pose = novaPose;
+        Vector3 d = olhandoPara - onde;
+        d.y = 0f;
+        boneco.raiz.localRotation = Quaternion.LookRotation(d.normalized);
+        giro = Mathf.Atan2(d.x, d.z) * 180f / Mathf.PI;
+        inclinacao = 8f;
+    }
+
+    // Ao trocar de cenario, ele chega de costas para a passagem
+    public void MeiaVolta()
+    {
+        giro += 180f;
+        inclinacao = 8f;
+        vel = Vector3.zero;
+        alturaCam = transform.position.y;
+        boneco.raiz.localRotation = Quaternion.Euler(0f, giro, 0f);
+    }
+
+    public void MostrarArma(bool sim)
+    {
+        pistola.gameObject.SetActive(sim && !UsandoDoze);
+        doze.gameObject.SetActive(sim && UsandoDoze);
+        boneco.Dedos(25f, sim ? 75f : 25f, 1f);
+    }
+
+    // Clarao e som do tiro da cena, sem gastar bala
+    public void DispararNaCena()
+    {
+        ultimoTiro = Time.time;
+        recuo = 2f;
+        clarao.SetActive(true);
+        luzTiro.enabled = true;
+        fase.Tocar(UsandoDoze ? Sons.Doze : Sons.Tiro, 0.6f);
+    }
+
+    // A arma sai da mao e fica no chao
+    public void LargarArma()
+    {
+        Transform arma = UsandoDoze ? doze : pistola;
+        MostrarTiro(false);
+        arma.SetParent(fase.transform, true);
+        arma.position = transform.position + boneco.raiz.right * 0.6f + boneco.raiz.forward * 0.25f + Vector3.up * 0.06f;
+        arma.rotation = boneco.raiz.rotation * Quaternion.Euler(0f, 60f, 90f);
+        boneco.Dedos(25f, 25f, 1f);
+        fase.Tocar(Sons.Recarga, 0.7f);
+    }
+
+    public void MostrarFrasco(bool sim)
+    {
+        if (frasco == null)
+        {
+            frasco = Kit.Grupo("Cura", boneco.mao, new Vector3(0f, 0.06f, 0.02f));
+            Kit.Peca(PrimitiveType.Cylinder, frasco, Vector3.zero, new Vector3(0.05f, 0.07f, 0.05f), Kit.Cor(0x6BE08A), false, 1.4f);
+            Kit.Peca(PrimitiveType.Cylinder, frasco, new Vector3(0f, 0.08f, 0f), new Vector3(0.03f, 0.02f, 0.03f), Kit.Cor(0xD8D8DC));
+        }
+        frasco.gameObject.SetActive(sim);
+    }
+
+    void Encenar()
+    {
+        float s = Kit.Suave(9f), respira = Mathf.Sin(Time.time * 2.2f);
+        Vector3 frente = boneco.raiz.forward, lado = boneco.raiz.right, aqui = transform.position;
+        recuo = Mathf.Lerp(recuo, 0f, Kit.Suave(9f));
+        if (pose == Pose.Ajoelhado) // maos nos olhos, chorando
+        {
+            float soluco = Mathf.Max(0f, Mathf.Sin(Time.time * 7f)) * Mathf.Clamp01(Mathf.Sin(Time.time * 1.7f) + 0.6f);
+            boneco.Ajoelhar(s);
+            Boneco.Girar(boneco.tronco, 22f + soluco * 4f, 0f, 0f, s);
+            Boneco.Girar(boneco.cabeca, 22f + soluco * 5f, 0f, 0f, s);
+            Transform c = boneco.cabeca;
+            for (int d = 0; d < 2; d++)
+            {
+                float x = d == 1 ? 1f : -1f;
+                boneco.Alcancar(d == 1, c.position + c.up * 0.06f + c.forward * 0.16f + c.right * x * 0.075f, Vector3.down + lado * x * 0.5f + frente * 0.4f, s, c.up - c.right * x * 0.35f - c.forward * 0.25f);
+            }
+            return;
+        }
+        boneco.Pernas(0f, 0f, s);
+        if (pose == Pose.Deitado)
+        {
+            Vector3 f = frente;
+            f.y = 0f;
+            if (f.sqrMagnitude > 0.05f) boneco.raiz.rotation = Quaternion.LookRotation(f.normalized) * Quaternion.Euler(-88f, 0f, 0f);
+            boneco.raiz.localPosition = new Vector3(0f, 0.06f, 0f);
+            Boneco.Girar(boneco.tronco, 0f, 0f, 0f, 1f);
+            Boneco.Girar(boneco.cabeca, 0f, -24f, 0f, 1f);
+            Boneco.Girar(boneco.bracoE, -4f, 0f, -26f, 1f);
+            Boneco.Girar(boneco.bracoD, -4f, 0f, 22f, 1f);
+            Boneco.Girar(boneco.antebracoE, -10f, 0f, 0f, 1f);
+            Boneco.Girar(boneco.antebracoD, -14f, 0f, 0f, 1f);
+        }
+        else if (pose == Pose.Apontando)
+        {
+            float mira = -88f - recuo * 7f;
+            Boneco.Girar(boneco.tronco, 4f, 0f, 0f, s);
+            Boneco.Girar(boneco.cabeca, 6f, 0f, 0f, s);
+            Boneco.Girar(boneco.bracoD, mira, -18f, 0f, s);
+            Boneco.Girar(boneco.antebracoD, 0f, 0f, 0f, s);
+            Boneco.Girar(boneco.bracoE, mira + 8f, 36f, 0f, s);
+            Boneco.Girar(boneco.antebracoE, -14f, 0f, 0f, s);
+        }
+        else if (pose == Pose.Aplicando && parceiro != null) // encosta o frasco nela
+        {
+            Boneco.Girar(boneco.tronco, 8f, 0f, 0f, s);
+            Boneco.Girar(boneco.cabeca, 4f, 0f, 0f, s);
+            boneco.Alcancar(true, parceiro.position + Vector3.up * 1.36f - frente * 0.2f + lado * 0.14f, Vector3.down + lado, s);
+            boneco.Alcancar(false, parceiro.position + Vector3.up * 1.28f - frente * 0.12f - lado * 0.2f, Vector3.down - lado, s);
+        }
+        else if (pose == Pose.Abraco && parceiro != null)
+        {
+            Boneco.Girar(boneco.tronco, 5f + respira * 0.6f, 0f, 0f, s);
+            Boneco.Girar(boneco.cabeca, 12f, -26f, -6f, s);
+            Vector3 costas = parceiro.position + frente * 0.12f;
+            boneco.Alcancar(false, costas + Vector3.up * 1.08f - lado * 0.16f, Vector3.down - lado * 2f, s, lado);
+            boneco.Alcancar(true, costas + Vector3.up * 1.2f + lado * 0.16f, Vector3.down + lado * 2f, s, -lado + Vector3.up * 0.2f);
+        }
+        else
+        {
+            Boneco.Girar(boneco.tronco, 3f + respira, 0f, 0f, s);
+            Boneco.Girar(boneco.cabeca, 3f, 0f, 0f, s);
+            Boneco.Girar(boneco.bracoE, -4f, 0f, -7f, s);
+            Boneco.Girar(boneco.bracoD, -10f, 0f, 7f, s);
+            Boneco.Girar(boneco.antebracoE, -14f, 0f, 0f, s);
+            Boneco.Girar(boneco.antebracoD, -20f, 0f, 0f, s);
+        }
+    }
+
     // ==================== TIRO ====================
     struct Ferida
     {
@@ -376,6 +518,14 @@ public class Jogador : MonoBehaviour
             cam.transform.position = centro + new Vector3(Mathf.Cos(a) * 27f, 15f, Mathf.Sin(a) * 27f);
             cam.transform.rotation = Quaternion.LookRotation(centro - cam.transform.position);
             cam.fieldOfView = 55f;
+            return;
+        }
+
+        if (fase.NaCena)
+        {
+            cam.transform.position = fase.cena.camera;
+            cam.transform.rotation = Quaternion.LookRotation(fase.cena.alvo - fase.cena.camera);
+            cam.fieldOfView = fase.cena.abertura;
             return;
         }
 

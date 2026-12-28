@@ -31,6 +31,12 @@ public abstract class Cenario
     protected virtual bool Ocupado(Vector2 p) { return false; }
     public virtual void Animar() { }
     public virtual void AoEntrar() { } // quando o jogador sai do menu
+    // Quando o jogador volta para um cenario que ja existia
+    public void Retomar()
+    {
+        CeuELuz();
+        AoEntrar();
+    }
     public virtual void AoPegarChave(int quantas) { }
 
     protected Cenario(Transform pai)
@@ -92,6 +98,19 @@ public abstract class Cenario
         GameObject g = Kit.Forma(malha, pai, pos, escala, Color.white);
         g.GetComponent<Renderer>().sharedMaterial = m;
         return g;
+    }
+
+    // Placa de madeira com uma seta, que marca a passagem para outro cenario
+    public void Placa(Vector2 onde, float giro)
+    {
+        Transform t = Kit.Grupo("Placa", raiz, new Vector3(onde.x, 0f, onde.y));
+        t.localRotation = Quaternion.Euler(0f, giro, 0f);
+        Caixa(t, new Vector3(0f, 0.8f, 0f), new Vector3(0.12f, 1.6f, 0.12f), MadeiraEscura, true);
+        Caixa(t, new Vector3(0f, 1.42f, -0.09f), new Vector3(1.05f, 0.42f, 0.07f), Madeira);
+        Caixa(t, new Vector3(-0.05f, 1.42f, -0.135f), new Vector3(0.56f, 0.07f, 0.03f), Branco);
+        for (int s = -1; s <= 1; s += 2)
+            Caixa(t, new Vector3(0.17f, 1.42f + s * 0.07f, -0.135f), new Vector3(0.26f, 0.07f, 0.03f), Branco)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, -s * 42f);
     }
 
     // ---------- CEU E LUZ ----------

@@ -20,6 +20,16 @@ public class Fase4 : Fase
         cartuchos = Fase3.CartuchosDaDoze;
     }
 
+    // ---------- PASSAGENS ----------
+    protected override bool TemVolta { get { return true; } }
+    protected override string TextoDaVolta { get { return "Voltar para dentro da casa"; } }
+    // A placa que na fase 2 vinha da floresta, agora leva para ela
+    static readonly Vector2 lugarDaPlaca = new Vector2(10.6f, -9.4f);
+    protected override void AoMontar() { cenario.Placa(lugarDaPlaca, 132f); }
+    protected override Vector3 LugarDaIda { get { return new Vector3(lugarDaPlaca.x, 0f, lugarDaPlaca.y); } }
+    protected override string TextoDaIda { get { return "Ir para a floresta"; } }
+    protected override Vector2 InicioDaVisita { get { return lugarDaPlaca + new Vector2(-1.6f, 1.4f); } }
+
     // ---------- MAPA (x = esquerda/direita, y = frente/fundo) ----------
     static readonly Vector2[] nenhuma = new Vector2[0];
     static readonly Vector2[] zumbisNoMapa =
@@ -36,7 +46,7 @@ public class Fase4 : Fase
         Zumbi.Tipo.Comum, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Comum,
         Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum
     };
-    // 12 caixas de 5 balas = 60
+    // 12 caixas
     static readonly Vector2[] caixas =
     {
         new Vector2(-9.4f, 6.6f), new Vector2(-18.8f, 4f), new Vector2(-5.2f, 18f), new Vector2(4.6f, 0.4f), new Vector2(9.2f, 18.4f),
@@ -50,6 +60,7 @@ public class Fase4 : Fase
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }
     protected override Zumbi.Tipo[] Tipos { get { return tipos; } }
     protected override Vector2[] CaixasDeBalas { get { return caixas; } }
+    protected override int BalasPorCaixa { get { return premio == Premio.Cura ? 8 : 5; } } // quem tem a cura so tem a pistola
     protected override Vector2[] KitsDeVida { get { return kits; } }
 
     public override string Bolsa { get { return premio == Premio.Cura ? "A cura" : premio == Premio.Doze ? "A doze" : ""; } }
@@ -60,24 +71,8 @@ public class Fase4 : Fase
         if (faltam == 0) { Vencer(); return; }
         Avisar(faltam == 1 ? "Falta 1 zumbi!" : "Faltam " + faltam + " zumbis", 1.5f);
         if (faltam > UltimosQueAtacam) return;
-        foreach (Zumbi z in zumbis) if (z != null) z.Acordar();
+        AcordarTodos();
     }
 
-    // Sem municao nao da para terminar a fase, entao aparece mais uma caixa, longe do jogador
-    protected override void AoJogar()
-    {
-        if (balas > 0 || cartuchos > 0 || TemNoChao(Item.Tipo.Balas)) return;
-        Vector3 p = jogador.transform.position;
-        Vector2 aqui = new Vector2(p.x, p.z), melhor = caixas[0];
-        float distancia = 999f;
-        foreach (Vector2 c in caixas)
-        {
-            float d = (c - aqui).magnitude;
-            if (d < 7f || d > distancia) continue; // a mais perto, mas nao ao lado
-            distancia = d;
-            melhor = c;
-        }
-        PorNoChao(Item.Tipo.Balas, melhor);
-        Avisar("Tem mais uma caixa de balas por perto!", 3f);
-    }
+    protected override void AoJogar() { if (!Vencida) SocorrerSemMunicao(); }
 }

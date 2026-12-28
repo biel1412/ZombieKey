@@ -7,6 +7,7 @@ public class Boneco
     public Transform raiz, quadril, tronco, cabeca, mao;
     public Transform bracoE, bracoD, antebracoE, antebracoD, coxaE, coxaD, canelaE, canelaD, dedosE, dedosD;
 
+    Transform punhoE, punhoD;
     float alturaQuadril = 0.92f;
     readonly bool detalhado; // true quando usa o modelo com textura
 
@@ -70,8 +71,11 @@ public class Boneco
             Transform a = Kit.Grupo("Antebraco", b, Vector3.down * (cotovelo - ombro).magnitude);
             Transform p = Kit.Grupo("Punho", a, Vector3.down * (punho - cotovelo).magnitude);
             Transform d = Kit.Grupo("Dedos", p, Vector3.down * (dedos - punho).magnitude);
-            // Pose da imagem: bracos abertos em T
-            b.localRotation = Quaternion.Euler(0f, 0f, lado == 0 ? -90f : 90f);
+            // Pose da imagem: bracos abertos, em T ou em A
+            float gb = Abertura(cotovelo - ombro), ga = Abertura(punho - cotovelo), gp = Abertura(dedos - punho);
+            b.localRotation = Quaternion.Euler(0f, 0f, gb);
+            a.localRotation = Quaternion.Euler(0f, 0f, ga - gb);
+            p.localRotation = Quaternion.Euler(0f, 0f, gp - ga);
             ossos[Modelo.BracoE + lado] = b;
             ossos[Modelo.AntebracoE + lado] = a;
             ossos[Modelo.MaoE + lado] = p;
@@ -81,10 +85,10 @@ public class Boneco
             Transform canela = Kit.Grupo("Canela", coxa, j[Modelo.CanelaE + lado] - j[Modelo.CoxaE + lado]);
             ossos[Modelo.CoxaE + lado] = coxa;
             ossos[Modelo.CanelaE + lado] = canela;
-            if (lado == 0) { bracoE = b; antebracoE = a; dedosE = d; coxaE = coxa; canelaE = canela; }
+            if (lado == 0) { bracoE = b; antebracoE = a; punhoE = p; dedosE = d; coxaE = coxa; canelaE = canela; }
             else
             {
-                bracoD = b; antebracoD = a; dedosD = d; coxaD = coxa; canelaD = canela;
+                bracoD = b; antebracoD = a; punhoD = p; dedosD = d; coxaD = coxa; canelaD = canela;
                 mao = Kit.Grupo("Mao", p, new Vector3(-0.035f, -0.075f, 0f));
                 mao.localRotation = Quaternion.Euler(90f, 0f, 0f);
             }
@@ -105,9 +109,53 @@ public class Boneco
         r.updateWhenOffscreen = true;
 
         bracoE.localRotation = bracoD.localRotation = Quaternion.identity;
+        antebracoE.localRotation = antebracoD.localRotation = Quaternion.identity;
+        punhoE.localRotation = punhoD.localRotation = Quaternion.identity;
         bracoE.parent.localRotation = Quaternion.Euler(0f, 0f, -9f);
         bracoD.parent.localRotation = Quaternion.Euler(0f, 0f, 9f);
         Dedos(20f, 20f, 1f);
+    }
+
+    // Angulo do osso em relacao ao braco caido: 90 e o braco direito aberto em T
+    static float Abertura(Vector3 osso) { return Mathf.Atan2(osso.x, -osso.y) * 180f / Mathf.PI; }
+
+    // Leva o punho ate um ponto do mundo. A dica diz para que lado o cotovelo dobra, e a mao pode apontar para outra direcao.
+    public void Alcancar(bool direita, Vector3 alvo, Vector3 dica, float suave, Vector3 mao = default(Vector3))
+    {
+        Transform b = direita ? bracoD : bracoE, a = direita ? antebracoD : antebracoE, p = direita ? punhoD : punhoE;
+        float braco = (a.position - b.position).magnitude, antebraco = p != null ? (p.position - a.position).magnitude : 0.29f;
+        Vector3 ate = alvo - b.position;
+        float dist = Mathf.Clamp(ate.magnitude, 0.08f, braco + antebraco - 0.005f);
+        Vector3 reto = ate.normalized, lado = Perpendicular(dica, reto);
+        float co = Mathf.Clamp((braco * braco + dist * dist - antebraco * antebraco) / (2f * braco * dist), -1f, 1f);
+        Vector3 cotovelo = reto * braco * co + lado * braco * Mathf.Sqrt(1f - co * co);
+        Vector3 resto = (reto * dist - cotovelo).normalized;
+        // O cotovelo dobra para a frente do osso, entao a frente dos dois sai do mesmo eixo
+        Vector3 cimaB = -cotovelo.normalized, eixo = Vector3.Cross(cimaB, Perpendicular(resto, cimaB));
+        b.rotation = Quaternion.Slerp(b.rotation, Quaternion.LookRotation(Vector3.Cross(eixo, cimaB), cimaB), suave);
+        a.rotation = Quaternion.Slerp(a.rotation, Quaternion.LookRotation(Vector3.Cross(eixo, -resto), -resto), suave);
+        if (p == null || mao.sqrMagnitude < 0.01f) return;
+        mao = mao.normalized;
+        p.rotation = Quaternion.Slerp(p.rotation, Quaternion.LookRotation(Perpendicular(a.forward, mao), -mao), suave);
+    }
+
+    public void SoltarPunhos(float suave)
+    {
+        if (!detalhado) return;
+        Girar(punhoE, 0f, 0f, 0f, suave);
+        Girar(punhoD, 0f, 0f, 0f, suave);
+    }
+
+    static Vector3 Perpendicular(Vector3 v, Vector3 eixo) { return (v - eixo * Vector3.Dot(v, eixo)).normalized; }
+
+    // Ajoelhado: coxas quase em pe e canelas no chao
+    public void Ajoelhar(float suave)
+    {
+        Girar(coxaE, -28f, -4f, 0f, suave);
+        Girar(coxaD, -28f, 4f, 0f, suave);
+        Girar(canelaE, 116f, 0f, 0f, suave);
+        Girar(canelaD, 116f, 0f, 0f, suave);
+        quadril.localPosition = Vector3.Lerp(quadril.localPosition, new Vector3(0f, 0.46f, 0f), suave);
     }
 
     // Fecha os dedos em direcao a palma, em graus
