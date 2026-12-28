@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// FASE 2: praca com fonte, piscina, poco, predio e a casa das 4 fechaduras.
+// FASES 2 e 4: praca com fonte, piscina, poco, predio e a casa das 4 fechaduras.
 public class Cenario2 : Cenario
 {
     // Casa (a porta fica no alto da escada)
@@ -25,7 +25,11 @@ public class Cenario2 : Cenario
     readonly List<Renderer> fechaduras = new List<Renderer>();
     Transform[] gotas;
 
-    public Cenario2(Transform pai) : base(pai) { }
+    // voltando: na fase 4 a porta ja foi aberta, entao as 4 fechaduras ficam acesas
+    public Cenario2(Transform pai, bool voltando = false) : base(pai)
+    {
+        if (voltando) AoPegarChave(fechaduras.Count);
+    }
 
     protected override bool Ocupado(Vector2 p)
     {

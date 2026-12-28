@@ -249,7 +249,7 @@ public class Tela : MonoBehaviour
         Texto(6 * u, 22 * u, l, 5 * u, "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
         Controles(6 * u, 36 * u);
         Botao(6 * u, 80 * u, 40 * u, "Clique para jogar");
-        Texto(6 * u, 90 * u, 40 * u, 5 * u, "1, 2 ou 3 escolhe a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
+        Texto(6 * u, 90 * u, 40 * u, 5 * u, "1 a 4 escolhe a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
     }
 
     void Controles(float x, float y)

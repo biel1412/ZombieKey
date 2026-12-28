@@ -10,7 +10,7 @@ public class Cenario3 : Cenario
     const float QuartoEsq = -14.5f, QuartoDir = -4f, QuartoFrente = 0.5f, PortaQuartoX = -5.9f;
     // Entrada do laboratorio
     const float LabDe = -4.2f, LabAte = -1f, AltoPorta = 2.7f;
-    const float EntradaZ = 4.5f, SaidaZ = -2f;
+    const float EntradaZ = 4.5f;
     const float PisoY = 0.05f;
 
     public static readonly Vector3 PosCaderno = new Vector3(-17.6f, 0.8f, -3.4f);
@@ -31,7 +31,7 @@ public class Cenario3 : Cenario
     Collider travaQuarto;
     GameObject teto;
     Renderer luzTeclado, telaTv;
-    Light brilhoTv, falha, alarme;
+    Light brilhoTv, falha;
     readonly Transform[] tampas = new Transform[2];
     readonly GameObject[] premios = new GameObject[2];
     readonly Renderer[] sinais = new Renderer[2];
@@ -47,7 +47,7 @@ public class Cenario3 : Cenario
     {
         esq = -25f; dir = 25f; frente = -14f; fundo = 14f;
         centroDoMenu = new Vector3(0f, 0f, 0f);
-        posPorta = new Vector3(Dir - 0.4f, PisoY, SaidaZ);
+        posPorta = new Vector3(Esq + 0.4f, PisoY, EntradaZ); // ele sai por onde entrou
         QualitySettings.pixelLightCount = Mathf.Max(QualitySettings.pixelLightCount, 8); // muitas lampadas no mesmo comodo
 
         Paredes();
@@ -116,8 +116,7 @@ public class Cenario3 : Cenario
         Rodape(QuartoDir - 0.03f, QuartoFrente + m, QuartoDir, Fundo, rodape);
         Kit.Caixa(fixo, new Vector3((Div + Dir) / 2f, 1.15f, Fundo - 0.01f), new Vector3(Dir - Div, 0.12f, 0.03f), faixa);
         Kit.Caixa(fixo, new Vector3((Div + Dir) / 2f, 1.15f, Frente + 0.01f), new Vector3(Dir - Div, 0.12f, 0.03f), faixa);
-        Kit.Caixa(fixo, new Vector3(Dir - 0.01f, 1.15f, (SaidaZ + 1f + Fundo) / 2f), new Vector3(0.03f, 0.12f, Fundo - SaidaZ - 1f), faixa);
-        Kit.Caixa(fixo, new Vector3(Dir - 0.01f, 1.15f, (SaidaZ - 1f + Frente) / 2f), new Vector3(0.03f, 0.12f, SaidaZ - 1f - Frente), faixa);
+        Kit.Caixa(fixo, new Vector3(Dir - 0.01f, 1.15f, 0f), new Vector3(0.03f, 0.12f, Fundo - Frente), faixa);
         Kit.Caixa(fixo, new Vector3(Div + 0.01f, 1.15f, (LabAte + 0.15f + Fundo) / 2f), new Vector3(0.03f, 0.12f, Fundo - LabAte - 0.15f), faixa);
     }
 
@@ -171,10 +170,7 @@ public class Cenario3 : Cenario
 
     void Portas()
     {
-        PortaNaParede(new Vector3(Esq + 0.1f, PisoY, EntradaZ), -90f, "porta2"); // por onde ele entrou
-        porta = PortaNaParede(new Vector3(Dir - 0.1f, PisoY, SaidaZ), 90f, "porta");
-        Kit.Caixa(raiz, new Vector3(Dir - 0.08f, 3.05f, SaidaZ), new Vector3(0.12f, 0.3f, 1.1f), Kit.Cor(0xE0202A), false, 1.3f);
-        alarme = Kit.Luz(raiz, new Vector3(Dir - 1.2f, 2.9f, SaidaZ), Kit.Cor(0xFF3B30), 9f, 1.6f);
+        porta = PortaNaParede(new Vector3(Esq + 0.1f, PisoY, EntradaZ), -90f, "porta2");
 
         portaQuarto = PortaNaParede(new Vector3(PortaQuartoX, PisoY, QuartoFrente), 0f, "porta");
         BoxCollider c = Kit.Grupo("Trava do quarto", raiz, new Vector3(PortaQuartoX, 1.3f, QuartoFrente)).gameObject.AddComponent<BoxCollider>();
@@ -474,7 +470,7 @@ public class Cenario3 : Cenario
         Kit.Luz(raiz, new Vector3(1.4f, 3.1f, -0.5f), LuzFria, 11f, 1.3f);
         falha = Kit.Luz(raiz, new Vector3(7.5f, 3.1f, -2.5f), LuzFria, 11f, 1.3f);
         Kit.Luz(raiz, new Vector3(12.5f, 3.1f, 1.5f), LuzFria, 12f, 1.4f);
-        Kit.Luz(raiz, new Vector3(17f, 3.1f, 3f), LuzFria, 9f, 0.9f);
+        Kit.Luz(raiz, new Vector3(17.4f, 3.1f, -1f), LuzFria, 10f, 1.1f);
     }
 
     // Armario de vidro na parede do fundo. A tampa abre com o diamante.
@@ -576,12 +572,11 @@ public class Cenario3 : Cenario
         }
         if (aberta >= 0) tampas[aberta].localRotation = Quaternion.Slerp(tampas[aberta].localRotation, Quaternion.Euler(100f, 0f, 0f), s);
 
-        // TV sem sinal, lampada falhando e alarme da saida
+        // TV sem sinal e lampada falhando
         float chia = Mathf.PerlinNoise(t * 9f, 3f);
         brilhoTv.intensity = 1f + chia * 1.1f;
         telaTv.sharedMaterial = Kit.Mat(chia > 0.5f ? Kit.Cor(0x9FB9D8) : Kit.Cor(0x869FC0), 0.9f);
         falha.intensity = Mathf.PerlinNoise(t * 4f, 8f) > 0.38f ? 1.3f : 0.25f;
-        alarme.intensity = 1f + 0.8f * Mathf.Sin(t * 3f);
         for (int i = 0; i < bolhas.Count; i++)
         {
             Vector3 p = bolhas[i].localPosition;

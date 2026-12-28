@@ -2,9 +2,10 @@ using UnityEngine;
 
 // FASE 3: a casa por dentro. Leia o caderno, ache o diamante, abra o laboratorio
 // e escolha uma das duas prateleiras: a cura ou a doze. A escolha fica em Fase.premio.
+// Depois da escolha, a saida e pela mesma porta da entrada.
 public class Fase3 : Fase
 {
-    const int CartuchosDaDoze = 16;
+    public const int CartuchosDaDoze = 16;
 
     public override int Numero { get { return 3; } }
     public override string Nome { get { return "o laboratório"; } }
@@ -194,12 +195,12 @@ public class Fase3 : Fase
         if (qual == Premio.Doze)
         {
             jogador.GanharDoze(CartuchosDaDoze);
-            Avisar("Você pegou a doze! 1 e 2 trocam de arma", 4f);
+            Avisar("Você pegou a doze! Agora volte pela entrada", 4f);
         }
         else
         {
             Tocar(Sons.Cura, 1f);
-            Avisar("Você pegou a cura! Guarde bem.", 4f);
+            Avisar("Você pegou a cura! Agora volte pela entrada", 4f);
         }
     }
 
@@ -210,6 +211,6 @@ public class Fase3 : Fase
 
     // ---------- SAIDA ----------
     public override bool PodeSair { get { return premio != Premio.Nenhum; } }
-    protected override string DicaDaSaida { get { return PodeSair ? "Abrir a porta" : "Escolha uma prateleira antes de sair"; } }
-    protected override string AvisoDaSaida { get { return "Ainda não! Abra uma das prateleiras."; } }
+    protected override string DicaDaSaida { get { return PodeSair ? "Sair da casa" : ""; } }
+    protected override string AvisoDaSaida { get { return "Ainda não! Primeiro, o laboratório."; } }
 }

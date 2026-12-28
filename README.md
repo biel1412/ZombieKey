@@ -36,24 +36,30 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 - Começa ao passar pela porta da fase 1, com vida cheia e 10 balas.
 - 4 chaves abrem a porta da casa: atrás da fonte, dentro da piscina, atrás do pinheiro e na frente do prédio.
 - 11 zumbis (2 de camiseta azul), 8 caixas de 5 balas (40 no total) e 2 kits de 50 de vida.
-- No menu, as teclas 1, 2 e 3 escolhem a fase.
+- No menu, as teclas 1 a 4 escolhem a fase.
 
 ## Fase 3: a casa e o laboratório
 
 - Começa com a vida e as balas que sobraram da fase 2. Aberta direto pelo menu, começa com 10 balas e vida cheia.
 - O caderno na mesa conta a história e traz o código da porta do laboratório, que muda a cada partida.
 - O diamante no quarto abre só uma das duas prateleiras: a cura ou a doze com 16 cartuchos.
-- A porta de saída só abre depois da escolha, que fica guardada em `Fase.premio` para as próximas fases.
+- Depois da escolha, ele sai pela mesma porta da entrada. A escolha fica guardada em `Fase.premio` para as próximas fases.
 - 6 zumbis (1 de camiseta azul), 4 caixas de 5 balas e 2 kits de 50 de vida.
+
+## Fase 4: a volta
+
+- De volta à praça da fase 2, com a vida, as balas e o prêmio (cura ou doze) da fase 3. Aberta direto pelo menu, começa com a doze.
+- 14 zumbis: 4 de camiseta azul e 10 vermelhos. A fase termina quando todos caem, e os 4 últimos vêm atrás do jogador.
+- 12 caixas de 5 balas e 3 kits de 50 de vida. Se a munição acabar, aparece outra caixa.
 
 ## Arquivos em `Assets`
 
 | Arquivo | O que tem |
 | --- | --- |
 | `Fase.cs` | Regras e fluxo de todas as fases |
-| `Fase1.cs`, `Fase2.cs`, `Fase3.cs` | Regras e posições de cada fase |
+| `Fase1.cs`, `Fase2.cs`, `Fase3.cs`, `Fase4.cs` | Regras e posições de cada fase |
 | `Cenario.cs` | Céu, luz, chão, árvores e peças prontas |
-| `Cenario1.cs`, `Cenario2.cs`, `Cenario3.cs` | Construções de cada fase |
+| `Cenario1.cs`, `Cenario2.cs`, `Cenario3.cs` | Construções de cada fase (a fase 4 usa a praça do `Cenario2.cs`) |
 | `Item.cs` | Chave, caixa de balas, kit de vida e diamante |
 | `Jogador.cs` | Movimento, câmera, pistola e doze |
 | `Zumbi.cs` | Tipos, perseguição e ataque |

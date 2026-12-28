@@ -2,13 +2,13 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Regras e fluxo comuns a todas as fases: menu, pausa, itens, porta e combate.
-// Cada fase tem o seu arquivo (Fase1, Fase2, Fase3...) com mapa, zumbis e objetivos.
+// Cada fase tem o seu arquivo (Fase1, Fase2, Fase3, Fase4...) com mapa, zumbis e objetivos.
 // Outros arquivos:
 //   Jogador (movimento, camera, tiro) | Zumbi | Boneco (corpo animado) | Item (chave, balas, vida)
 //   Cenario (ambiente) | Tela (menus e painel) | Sons | Entrada (teclas) | Kit e Pele (ferramentas)
 public abstract class Fase : MonoBehaviour
 {
-    public const int UltimaFase = 3;
+    public const int UltimaFase = 4;
     public const int VidaMaxima = 100;
     public const int CuraDoKit = 50;
 
@@ -35,6 +35,11 @@ public abstract class Fase : MonoBehaviour
     public virtual bool CliqueUsa { get { return false; } }
     // Comeca com a vida e as balas que sobraram da fase anterior
     protected virtual bool ContinuaDaAnterior { get { return false; } }
+    // Falso nas fases que terminam de outro jeito, sem passar por uma porta
+    protected virtual bool SaiPelaPorta { get { return true; } }
+    // Chamados a cada quadro de jogo e a cada zumbi derrotado
+    protected virtual void AoJogar() { }
+    protected virtual void AoMorrerZumbi() { }
     // O que falta para a porta final abrir. Nas fases com chaves, sao as chaves.
     public virtual bool PodeSair { get { return TemChaves; } }
     protected virtual string DicaDaSaida
@@ -55,6 +60,8 @@ public abstract class Fase : MonoBehaviour
     public virtual string[] Caderno { get { return null; } }
     public virtual string Digitado { get { return null; } }
     public virtual string RecadoDoTeclado { get { return ""; } }
+    // Fase aberta direto pelo menu, sem nada das anteriores
+    protected virtual void ComecarDoMenu() { }
     protected virtual void UsarPainel() { FecharPainel(); }
     // O que o jogador carrega, para mostrar no painel das fases sem chaves
     public virtual string Bolsa { get { return ""; } }
@@ -105,7 +112,8 @@ public abstract class Fase : MonoBehaviour
     {
         Time.timeScale = 1f;
         GameObject g = new GameObject("Fase " + numero);
-        if (numero == 3) g.AddComponent<Fase3>();
+        if (numero == 4) g.AddComponent<Fase4>();
+        else if (numero == 3) g.AddComponent<Fase3>();
         else if (numero == 2) g.AddComponent<Fase2>();
         else g.AddComponent<Fase1>();
     }
@@ -114,7 +122,11 @@ public abstract class Fase : MonoBehaviour
     void Trocar(int numero, bool direto)
     {
         pularMenu = direto;
-        if (!direto) temSobra = false; // quem escolhe a fase no menu comeca do zero
+        if (!direto) // quem escolhe a fase no menu comeca do zero
+        {
+            temSobra = false;
+            premio = Premio.Nenhum;
+        }
         gameObject.SetActive(false);
         Destroy(gameObject);
         Abrir(numero);
@@ -136,6 +148,7 @@ public abstract class Fase : MonoBehaviour
             balas = balasQueSobraram;
             cartuchos = cartuchosQueSobraram;
         }
+        else ComecarDoMenu();
         cenario = CriarCenario();
         foreach (Vector2 p in PosChaves) itens.Add(Item.Criar(transform, Item.Tipo.Chave, p));
         foreach (Vector2 p in CaixasDeBalas) itens.Add(Item.Criar(transform, Item.Tipo.Balas, p));
@@ -143,6 +156,7 @@ public abstract class Fase : MonoBehaviour
         foreach (Vector2 p in Diamantes) itens.Add(Item.Criar(transform, Item.Tipo.Diamante, p));
         jogador = Kit.Grupo("Jogador", transform, Vector3.zero).gameObject.AddComponent<Jogador>();
         jogador.Criar(this, InicioJogador, GiroInicial);
+        if (ContinuaDaAnterior && premio == Premio.Doze) jogador.GanharDoze(0); // ja vem com ela
         for (int i = 0; i < PosZumbis.Length; i++)
         {
             Zumbi z = Kit.Grupo("Zumbi", transform, Vector3.zero).gameObject.AddComponent<Zumbi>();
@@ -210,10 +224,11 @@ public abstract class Fase : MonoBehaviour
                 }
                 tempo += Time.deltaTime;
                 PegarItens();
+                AoJogar();
                 if (Entrada.Usar || (CliqueUsa && Entrada.Atirar)) Usar();
                 break;
             default:
-                if (Venceu) cenario.porta.localRotation = Quaternion.Slerp(cenario.porta.localRotation, Quaternion.Euler(0f, 105f, 0f), Kit.Suave(4f));
+                if (Venceu && SaiPelaPorta) cenario.porta.localRotation = Quaternion.Slerp(cenario.porta.localRotation, Quaternion.Euler(0f, 105f, 0f), Kit.Suave(4f));
                 if (Entrada.Reiniciar) Trocar(Numero, true);
                 else if (Venceu && Time.time > fimDaPartida + 1.5f && Entrada.Atirar)
                 {
@@ -231,6 +246,8 @@ public abstract class Fase : MonoBehaviour
         }
     }
 
+    protected void Vencer() { Terminar(Estado.Venceu); }
+
     void Terminar(Estado como)
     {
         estado = como;
@@ -239,6 +256,14 @@ public abstract class Fase : MonoBehaviour
     }
 
     // ==================== ITENS, PORTA E LOJA ====================
+    protected bool TemNoChao(Item.Tipo tipo)
+    {
+        foreach (Item it in itens) if (it.tipo == tipo) return true;
+        return false;
+    }
+
+    protected void PorNoChao(Item.Tipo tipo, Vector2 onde) { itens.Add(Item.Criar(transform, tipo, onde)); }
+
     void PegarItens()
     {
         Vector3 p = jogador.transform.position;
@@ -294,7 +319,7 @@ public abstract class Fase : MonoBehaviour
         }
     }
 
-    bool PertoDaPorta { get { return Vector3.Distance(jogador.transform.position, cenario.posPorta) < 2.3f; } }
+    bool PertoDaPorta { get { return SaiPelaPorta && Vector3.Distance(jogador.transform.position, cenario.posPorta) < 2.3f; } }
 
     // Texto que aparece quando da para apertar E
     public string Dica
@@ -333,6 +358,7 @@ public abstract class Fase : MonoBehaviour
     public void MorreuZumbi(Vector3 onde)
     {
         mortos++;
+        AoMorrerZumbi();
         if (!UsaMoedas) return;
         GameObject m = Kit.Peca(PrimitiveType.Cylinder, transform, new Vector3(onde.x, 0.7f, onde.z),
                                 new Vector3(0.45f, 0.04f, 0.45f), Kit.Cor(0xFFCB3D), false, 0.6f);

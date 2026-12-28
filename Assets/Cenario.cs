@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // O que todo cenario tem em comum: ceu, luz, chao, grama, arvores e pecas prontas.
-// Cada fase tem o seu proprio arquivo: Cenario1 (casa vermelha), Cenario2 (praca) e Cenario3 (casa por dentro).
+// Cada fase tem o seu proprio arquivo: Cenario1 (casa vermelha), Cenario2 (praca, nas fases 2 e 4) e Cenario3 (casa por dentro).
 public abstract class Cenario
 {
     protected static readonly Color Vermelho = Kit.Cor(0xB3262B), VermelhoEscuro = Kit.Cor(0x8E1B22), Branco = Kit.Cor(0xEDE3D0);
