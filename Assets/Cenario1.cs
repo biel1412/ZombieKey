@@ -22,13 +22,15 @@ public class Cenario1 : Cenario
     static readonly Vector3[] PosBarris = { new Vector3(-15f, 5f, 1), new Vector3(-8f, -6f, 1), new Vector3(-2f, 4f, 3) };
 
     static readonly Vector3 Fogo = new Vector3(13.3f, 0f, 15.4f);
+    static readonly Vector2 LugarDaBarraca = new Vector2(13.3f, 19.5f);
     Fogueira fogueira;
 
     public Cenario1(Transform pai) : base(pai) { }
 
     protected override bool Ocupado(Vector2 p)
     {
-        return p.x < CasaDir + 0.3f && p.y > CasaFrente - 0.4f || (p - new Vector2(Fogo.x, Fogo.z)).magnitude < 1.1f;
+        return p.x < CasaDir + 0.3f && p.y > CasaFrente - 0.4f || (p - new Vector2(Fogo.x, Fogo.z)).magnitude < 1.1f
+            || (p - LugarDaBarraca).magnitude < 2.1f;
     }
 
     protected override void Construir()
@@ -194,13 +196,7 @@ public class Cenario1 : Cenario
         GameObject banco = Peca(PrimitiveType.Cylinder, fixo, Fogo + new Vector3(-0.5f, 0.17f, -2.1f), new Vector3(0.36f, 0.8f, 0.36f), MadeiraEscura, true);
         banco.transform.localRotation = Quaternion.Euler(90f, 78f, 0f);
 
-        Transform barraca = Kit.Grupo("Barraca", fixo, new Vector3(13.4f, 0f, 19f));
-        for (int s = -1; s <= 1; s += 2)
-        {
-            GameObject lona = Caixa(barraca, new Vector3(s * 0.68f, 0.85f, 0f), new Vector3(0.07f, 2.2f, 2.6f), Kit.Cor(0x3F6E74), true);
-            lona.transform.localRotation = Quaternion.Euler(0f, 0f, s * 39f);
-        }
-        Caixa(barraca, new Vector3(0f, 0.04f, 0f), new Vector3(2.4f, 0.06f, 2.4f), Kit.Cor(0x2B4A50));
+        Barraca.Montar(fixo, new Vector3(LugarDaBarraca.x, 0f, LugarDaBarraca.y), 22f);
     }
 
     // Toco serrado, para sentar perto do fogo

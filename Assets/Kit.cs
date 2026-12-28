@@ -12,7 +12,7 @@ public static class Kit
 
     static readonly Dictionary<string, Material> materiais = new Dictionary<string, Material>();
     static Material modelo;
-    static Mesh pinheiro, pedra, diamante;
+    static Mesh pinheiro, diamante;
 
     public static Color Cor(int hex)
     {
@@ -110,39 +110,95 @@ public static class Kit
         return pinheiro;
     }
 
-    // Pedra facetada, raio perto de 0.5
-    public static Mesh Pedra()
+    static readonly Mesh[] pedras = new Mesh[6];
+    // Pedra arredondada e irregular, com raio perto de 0.5. Ha 6 modelos.
+    public static Mesh Pedra(int modelo)
     {
-        if (pedra != null) return pedra;
-        const int voltas = 7, aneis = 5;
-        Vector3[,] p = new Vector3[aneis + 1, voltas];
+        modelo %= pedras.Length;
+        if (pedras[modelo] != null) return pedras[modelo];
+        const int voltas = 28, aneis = 18;
+        float m = modelo * 1.9f + 0.6f;
+        Vector3[] v = new Vector3[(voltas + 1) * (aneis + 1)];
+        Vector2[] uv = new Vector2[v.Length];
         for (int y = 0; y <= aneis; y++)
-            for (int x = 0; x < voltas; x++)
+            for (int x = 0; x <= voltas; x++)
             {
-                float a = x * Mathf.PI * 2f / voltas, b = y * Mathf.PI / aneis;
-                float r = y == 0 || y == aneis ? 0.46f : 0.42f + 0.12f * Mathf.Abs(Mathf.Sin(x * 12.9f + y * 78.2f));
-                p[y, x] = new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Cos(b), Mathf.Sin(a) * Mathf.Sin(b)) * r;
+                float a = x % voltas * Mathf.PI * 2f / voltas, b = y * Mathf.PI / aneis;
+                Vector3 d = new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Cos(b), Mathf.Sin(a) * Mathf.Sin(b));
+                float r = 1f + 0.12f * Mathf.Sin(d.x * 2.6f + m) * Mathf.Cos(d.z * 2.3f + m * 2f) + 0.07f * Mathf.Sin(d.y * 4.1f + d.x * 3f + m * 3f)
+                        + 0.035f * Mathf.Sin(d.x * 7f + m) * Mathf.Sin(d.z * 8f + m * 1.3f) + 0.02f * Mathf.Sin(d.y * 11f + d.z * 6f + m);
+                // Dois amassados, como os que a agua faz
+                for (int k = 0; k < 2; k++)
+                {
+                    float g = m * 2.3f + k * 2.6f;
+                    float perto = Mathf.Max(0f, Vector3.Dot(d, new Vector3(Mathf.Cos(g) * 0.92f, 0.38f, Mathf.Sin(g) * 0.92f)));
+                    r -= 0.13f * Mathf.Pow(perto, 14f);
+                }
+                int i = y * (voltas + 1) + x;
+                v[i] = d * r * 0.5f;
+                // A imagem e vista de cima e desce pelos lados, sem emenda
+                float longe = Mathf.Min(b / Mathf.PI * 0.72f, 0.49f);
+                uv[i] = new Vector2(0.5f + Mathf.Cos(a + m) * longe, 0.5f + Mathf.Sin(a + m) * longe);
             }
-        List<Vector3> v = new List<Vector3>();
+        pedras[modelo] = Fechar(v, uv, voltas, aneis);
+        return pedras[modelo];
+    }
+
+    public static Material MaterialDaPedra(int tom)
+    {
+        int[] cores = { 0xE6E0D8, 0xB9B2AA, 0xFFFAF2, 0xD2C4B2 };
+        return Pele.Mat("rocha", Cor(cores[tom % cores.Length])) ?? Mat(Cor(0x7D7468));
+    }
+
+    // Liga os aneis em triangulos virados para fora e calcula as normais, sem emenda na volta
+    public static Mesh Fechar(Vector3[] v, Vector2[] uv, int voltas, int aneis)
+    {
+        int l = voltas + 1;
+        List<int> t = new List<int>();
+        Vector3[] n = new Vector3[v.Length];
+        Vector3 centro = (v[0] + v[v.Length - 1]) / 2f;
         for (int y = 0; y < aneis; y++)
             for (int x = 0; x < voltas; x++)
             {
-                int n = (x + 1) % voltas;
-                Vector3 a = p[y, x], b = p[y, n], c = p[y + 1, x], d = p[y + 1, n];
-                v.Add(c); v.Add(a); v.Add(b);
-                v.Add(c); v.Add(b); v.Add(d);
+                int a = y * l + x, b = a + 1, c = a + l, d = c + 1;
+                foreach (int[] f in new[] { new[] { a, b, d }, new[] { a, d, c } })
+                {
+                    Vector3 face = Vector3.Cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]);
+                    if (Vector3.Dot(face, v[f[0]] + v[f[1]] + v[f[2]] - centro * 3f) < 0f)
+                    {
+                        face = -face;
+                        t.Add(f[0]); t.Add(f[2]); t.Add(f[1]);
+                    }
+                    else { t.Add(f[0]); t.Add(f[1]); t.Add(f[2]); }
+                    foreach (int i in f) n[i] += face;
+                }
             }
-        pedra = Malha(v);
-        Vector2[] uv = new Vector2[v.Count]; // textura projetada pelo lado de cada face
-        for (int i = 0; i < v.Count; i += 3)
+        for (int y = 0; y <= aneis; y++)
         {
-            Vector3 n = Vector3.Cross(v[i + 1] - v[i], v[i + 2] - v[i]);
-            float ax = Mathf.Abs(n.x), ay = Mathf.Abs(n.y), az = Mathf.Abs(n.z);
-            for (int k = i; k < i + 3; k++)
-                uv[k] = ay > ax && ay > az ? new Vector2(v[k].x, v[k].z) : ax > az ? new Vector2(v[k].z, v[k].y) : new Vector2(v[k].x, v[k].y);
+            int a = y * l, b = a + voltas;
+            n[a] = n[b] = n[a] + n[b];
         }
-        pedra.uv = uv;
-        return pedra;
+        for (int i = 0; i < n.Length; i++) n[i] = n[i].sqrMagnitude > 0f ? n[i].normalized : (v[i] - centro).normalized;
+        Mesh m = new Mesh();
+        m.vertices = v;
+        m.normals = n;
+        m.uv = uv;
+        m.triangles = t.ToArray();
+        m.RecalculateBounds();
+        return m;
+    }
+
+    // Normais suaves: cada ponto recebe a media das faces em volta
+    public static Vector3[] Normais(Vector3[] v, List<int> t)
+    {
+        Vector3[] n = new Vector3[v.Length];
+        for (int i = 0; i < t.Count; i += 3)
+        {
+            Vector3 face = Vector3.Cross(v[t[i + 1]] - v[t[i]], v[t[i + 2]] - v[t[i]]);
+            n[t[i]] += face; n[t[i + 1]] += face; n[t[i + 2]] += face;
+        }
+        for (int i = 0; i < n.Length; i++) n[i] = n[i].sqrMagnitude > 0f ? n[i].normalized : Vector3.up;
+        return n;
     }
 
     // Diamante lapidado, largura 1

@@ -364,8 +364,8 @@ public abstract class Cenario
 
     protected void Rocha(float x, float z, float tam)
     {
-        GameObject g = Forma(Kit.Pedra(), fixo, new Vector3(x, tam * 0.28f, z), new Vector3(tam * 1.5f, tam, tam * 1.25f),
-                                 Pedra);
+        int modelo = Mathf.Abs(Mathf.RoundToInt(x * 7f + z * 13f));
+        GameObject g = Vestir(Kit.Pedra(modelo), fixo, new Vector3(x, tam * 0.28f, z), new Vector3(tam * 1.5f, tam, tam * 1.25f), Kit.MaterialDaPedra(modelo / 2));
         g.name = "Pedra";
         g.transform.localRotation = Quaternion.Euler(Random.Range(-10f, 10f), Random.Range(0f, 360f), 0f);
         if (tam > 0.6f) g.AddComponent<SphereCollider>().radius = 0.5f;
@@ -384,7 +384,7 @@ public abstract class Cenario
         for (int i = 0; i < 5; i++)
         {
             float t = Random.Range(0.5f, 0.95f);
-            GameObject g = Forma(Kit.Pedra(), fixo, new Vector3(x + Random.Range(-0.5f, 0.5f), t * 0.35f, z + Random.Range(-0.5f, 0.5f)),
+            GameObject g = Forma(Kit.Pedra(i), fixo, new Vector3(x + Random.Range(-0.5f, 0.5f), t * 0.35f, z + Random.Range(-0.5f, 0.5f)),
                                      new Vector3(t * 1.2f, t, t * 1.2f), Verdes[Random.Range(1, 4)]);
             g.transform.localRotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
         }

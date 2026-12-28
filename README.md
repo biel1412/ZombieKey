@@ -77,6 +77,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 | `Cenario.cs` | Céu, luz, chão, árvores e peças prontas |
 | `Cenario1.cs`, `Cenario2.cs`, `Cenario3.cs` | Construções de cada fase (a fase 4 usa a praça do `Cenario2.cs`, e a fase 5, a floresta do `Cenario1.cs`) |
 | `Fogueira.cs` | Fogueira da largada: pedras, lenha, fogo, faíscas e fumaça |
+| `Barraca.cs` | Barraca do acampamento |
 | `Item.cs` | Chave, caixa de balas, kit de vida e diamante |
 | `Jogador.cs` | Movimento, câmera, pistola e doze |
 | `Zumbi.cs` | Tipos, perseguição e ataque |
@@ -93,4 +94,4 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Cenário
 
-`Assets/Resources/Cenario` guarda as texturas (grama, terra, parede, porta, madeira, casca, pedra, galho, céu, reboco, muro, mármore, água, assoalho, papel de parede, azulejo, piso do laboratório, tecido, as duas portas e a fogueira) e os seis shaders que as usam. Para trocar uma textura, substitua a imagem mantendo o mesmo nome. Se uma faltar, a peça volta a ter cor lisa.
+`Assets/Resources/Cenario` guarda as texturas (grama, terra, parede, porta, madeira, casca, pedra, galho, céu, reboco, muro, mármore, água, assoalho, papel de parede, azulejo, piso do laboratório, tecido, as duas portas, a fogueira, a barraca e as pedras do chão) e os seis shaders que as usam. Para trocar uma textura, substitua a imagem mantendo o mesmo nome. Se uma faltar, a peça volta a ter cor lisa.

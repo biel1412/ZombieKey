@@ -22,14 +22,12 @@ public class Fogueira
         corpo.radius = RaioDasPedras + 0.1f;
         corpo.height = 2.4f;
 
-        int[] cores = { 0xC9B7A4, 0x97897C, 0xE0D2C2 };
-        Mesh[] formas = { Seixo(1), Seixo(2), Seixo(3), Seixo(4) };
         for (int i = 0; i < Pedras; i++)
         {
             float a = i * Mathf.PI * 2f / Pedras + Random.Range(-0.05f, 0.05f), r = RaioDasPedras + Random.Range(-0.03f, 0.05f);
-            GameObject g = Peca(formas[i % formas.Length], parada, new Vector3(Mathf.Cos(a) * r, 0.07f, Mathf.Sin(a) * r),
-                                Pele.Mat("pedra", Kit.Cor(cores[i * 2 % 5 % 3])) ?? Kit.Mat(Kit.Cor(0x7D7468)));
-            g.transform.localScale = new Vector3(Random.Range(0.3f, 0.36f), Random.Range(0.22f, 0.29f), Random.Range(0.25f, 0.31f));
+            GameObject g = Peca(Kit.Pedra(i), parada, new Vector3(Mathf.Cos(a) * r, 0.07f, Mathf.Sin(a) * r),
+                                Kit.MaterialDaPedra(i * 2 % 5));
+            g.transform.localScale = new Vector3(Random.Range(0.32f, 0.38f), Random.Range(0.24f, 0.31f), Random.Range(0.26f, 0.32f));
             g.transform.localRotation = Quaternion.Euler(Random.Range(-8f, 8f), -a * Mathf.Rad2Deg + 90f + Random.Range(-20f, 20f), Random.Range(-8f, 8f));
         }
 
@@ -157,27 +155,6 @@ public class Fogueira
         return folha;
     }
 
-    // Pedra arredondada e irregular, de tamanho 1
-    static Mesh Seixo(int modelo)
-    {
-        const int voltas = 16, aneis = 10;
-        Vector3[] v = new Vector3[(voltas + 1) * (aneis + 1)];
-        Vector2[] uv = new Vector2[v.Length];
-        for (int y = 0; y <= aneis; y++)
-            for (int x = 0; x <= voltas; x++)
-            {
-                float a = x % voltas * Mathf.PI * 2f / voltas, b = y * Mathf.PI / aneis;
-                Vector3 d = new Vector3(Mathf.Cos(a) * Mathf.Sin(b), Mathf.Cos(b), Mathf.Sin(a) * Mathf.Sin(b));
-                // Lados meio achatados, com calombos suaves
-                float r = 0.5f / Mathf.Pow(Mathf.Pow(Mathf.Abs(d.x), 2.6f) + Mathf.Pow(Mathf.Abs(d.y), 2.6f) + Mathf.Pow(Mathf.Abs(d.z), 2.6f), 1f / 2.6f);
-                r *= 1f + 0.09f * Mathf.Sin(d.x * 4f + modelo * 1.9f) * Mathf.Sin(d.z * 5f + modelo) + 0.05f * Mathf.Sin(d.y * 7f + d.x * 6f + modelo * 3f);
-                int i = y * (voltas + 1) + x;
-                v[i] = d * r;
-                uv[i] = new Vector2(x / (float)voltas * 1.2f + modelo * 0.31f, y / (float)aneis * 0.6f + modelo * 0.17f);
-            }
-        return Fechar(v, uv, voltas, aneis);
-    }
-
     // Tora torta, da base (y = 0) ate a ponta
     static Mesh MalhaDaTora(int modelo, float grossura, float comprimento)
     {
@@ -195,44 +172,6 @@ public class Fogueira
                 v[i] = new Vector3(Mathf.Cos(a) * r + torto, p * comprimento, Mathf.Sin(a) * r);
                 uv[i] = new Vector2(x / (float)voltas + modelo * 0.13f, 0.03f + 0.94f * p);
             }
-        return Fechar(v, uv, voltas, aneis);
-    }
-
-    // Liga os aneis em triangulos virados para fora e calcula as normais, sem emenda na volta
-    static Mesh Fechar(Vector3[] v, Vector2[] uv, int voltas, int aneis)
-    {
-        int l = voltas + 1;
-        List<int> t = new List<int>();
-        Vector3[] n = new Vector3[v.Length];
-        Vector3 centro = (v[0] + v[v.Length - 1]) / 2f;
-        for (int y = 0; y < aneis; y++)
-            for (int x = 0; x < voltas; x++)
-            {
-                int a = y * l + x, b = a + 1, c = a + l, d = c + 1;
-                foreach (int[] f in new[] { new[] { a, b, d }, new[] { a, d, c } })
-                {
-                    Vector3 face = Vector3.Cross(v[f[1]] - v[f[0]], v[f[2]] - v[f[0]]);
-                    if (Vector3.Dot(face, v[f[0]] + v[f[1]] + v[f[2]] - centro * 3f) < 0f)
-                    {
-                        face = -face;
-                        t.Add(f[0]); t.Add(f[2]); t.Add(f[1]);
-                    }
-                    else { t.Add(f[0]); t.Add(f[1]); t.Add(f[2]); }
-                    foreach (int i in f) n[i] += face;
-                }
-            }
-        for (int y = 0; y <= aneis; y++)
-        {
-            int a = y * l, b = a + voltas;
-            n[a] = n[b] = n[a] + n[b];
-        }
-        for (int i = 0; i < n.Length; i++) n[i] = n[i].sqrMagnitude > 0f ? n[i].normalized : (v[i] - centro).normalized;
-        Mesh m = new Mesh();
-        m.vertices = v;
-        m.normals = n;
-        m.uv = uv;
-        m.triangles = t.ToArray();
-        m.RecalculateBounds();
-        return m;
+        return Kit.Fechar(v, uv, voltas, aneis);
     }
 }
