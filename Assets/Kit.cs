@@ -14,6 +14,13 @@ public static class Kit
     static Material modelo;
     static Mesh pinheiro, diamante;
 
+    // Altura do chao, ou do degrau, embaixo de um ponto
+    public static float Chao(Vector3 p)
+    {
+        RaycastHit hit;
+        return Physics.Raycast(p + Vector3.up, Vector3.down, out hit, 3f, SoCenario) ? hit.point.y : 0f;
+    }
+
     public static Color Cor(int hex)
     {
         return new Color(((hex >> 16) & 255) / 255f, ((hex >> 8) & 255) / 255f, (hex & 255) / 255f);

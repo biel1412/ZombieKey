@@ -2,13 +2,14 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Regras e fluxo comuns a todas as fases: menu, pausa, itens, porta e combate.
-// Cada fase tem o seu arquivo (Fase1 a Fase5) com mapa, zumbis e objetivos.
+// Cada fase tem o seu arquivo (Fase1 a Fase5, e Survive) com mapa, zumbis e objetivos.
 // Outros arquivos:
 //   Jogador (movimento, camera, tiro) | Zumbi | Boneco (corpo animado) | Item (chave, balas, vida)
 //   Amada | Cena (conversas, escolhas e final) | Cenario (ambiente) | Tela (menus e painel) | Sons | Entrada (teclas) | Kit e Pele (ferramentas)
 public abstract class Fase : MonoBehaviour
 {
     public const int UltimaFase = 5;
+    public const int NumeroDoSurvive = 6; // tecla do modo survive no menu
     public const int VidaMaxima = 100;
     public const int CuraDoKit = 50;
     public const float TempoDaVolta = 60f; // segundos para sair da casa e chegar ate ela, nas fases 4 e 5 juntas
@@ -24,6 +25,7 @@ public abstract class Fase : MonoBehaviour
     protected abstract Zumbi.Tipo[] Tipos { get; }
     protected virtual Vector2[] CaixasDeBalas { get { return new Vector2[0]; } }
     protected virtual int BalasPorCaixa { get { return 4; } }
+    protected virtual int CartuchosPorCaixa { get { return 0; } }
     protected virtual Vector2[] KitsDeVida { get { return new Vector2[0]; } }
     protected abstract Cenario CriarCenario();
     protected abstract string AvisoInicial { get; }
@@ -79,6 +81,25 @@ public abstract class Fase : MonoBehaviour
     protected virtual void UsarPainel() { FecharPainel(); }
     // O que o jogador carrega, para mostrar no painel das fases sem chaves
     public virtual string Bolsa { get { return ""; } }
+
+    // Modo survive: horda atual. Zero nas fases da historia.
+    public virtual int Horda { get { return 0; } }
+    public virtual bool BateuRecorde { get { return false; } }
+    protected virtual void AoMatar(Vector3 onde) { }
+
+    // ---------- GUARDADO NO COMPUTADOR ----------
+    public static bool SurviveLiberado { get { return PlayerPrefs.GetInt("survive", 0) == 1; } }
+    static void LiberarSurvive()
+    {
+        if (SurviveLiberado) return;
+        PlayerPrefs.SetInt("survive", 1);
+        PlayerPrefs.Save();
+    }
+    public static int Recorde { get { return PlayerPrefs.GetInt("recorde", 0); } } // mais zumbis abatidos em uma partida
+    protected static void GuardarRecorde(int abates)
+    {
+        if (abates > Recorde) PlayerPrefs.SetInt("recorde", abates);
+    }
 
     // ---------- O QUE PASSA DE UMA FASE PARA A OUTRA ----------
     public enum Premio { Nenhum, Cura, Doze }
@@ -149,7 +170,8 @@ public abstract class Fase : MonoBehaviour
     {
         Time.timeScale = 1f;
         GameObject g = new GameObject("Fase " + numero);
-        if (numero == 5) g.AddComponent<Fase5>();
+        if (numero == NumeroDoSurvive) g.AddComponent<Survive>();
+        else if (numero == 5) g.AddComponent<Fase5>();
         else if (numero == 4) g.AddComponent<Fase4>();
         else if (numero == 3) g.AddComponent<Fase3>();
         else if (numero == 2) g.AddComponent<Fase2>();
@@ -264,17 +286,21 @@ public abstract class Fase : MonoBehaviour
         jogador.Criar(this, Vencida ? InicioDaVisita : InicioJogador, GiroInicial);
         if (ContinuaDaAnterior && premio == Premio.Doze) jogador.GanharDoze(0); // ja vem com ela
         for (int i = 0; i < PosZumbis.Length && !Vencida; i++)
-        {
-            Zumbi z = Kit.Grupo("Zumbi", transform, Vector3.zero).gameObject.AddComponent<Zumbi>();
-            z.Criar(this, PosZumbis[i], Tipos[i]);
-            zumbis.Add(z);
-        }
+            Nascer(PosZumbis[i], Tipos[i]);
         AoMontar();
         gameObject.AddComponent<Tela>().fase = this;
 
         estado = Estado.Menu;
         if (pularMenu) Entrar();
         if (Vencida) Avisar("Está tudo quieto por aqui", 2.5f);
+    }
+
+    protected Zumbi Nascer(Vector2 onde, Zumbi.Tipo tipo)
+    {
+        Zumbi z = Kit.Grupo("Zumbi", transform, Vector3.zero).gameObject.AddComponent<Zumbi>();
+        z.Criar(this, onde, tipo);
+        zumbis.Add(z);
+        return z;
     }
 
     // ==================== FLUXO ====================
@@ -325,7 +351,7 @@ public abstract class Fase : MonoBehaviour
                     TrocarOpcaoDoMenu();
                     Trocar(Numero, false);
                 }
-                else if (Entrada.Fase > 0 && Entrada.Fase <= UltimaFase && Entrada.Fase != Numero) Trocar(Entrada.Fase, false);
+                else if (Entrada.Fase > 0 && Entrada.Fase <= NumeroDoSurvive && Entrada.Fase != Numero) Trocar(Entrada.Fase, false);
                 break;
             case Estado.Painel:
                 UsarPainel();
@@ -334,7 +360,9 @@ public abstract class Fase : MonoBehaviour
                 cena.Atualizar();
                 if (!cena.TemFinal || Time.time < cena.inicioDoFinal + 2f) break;
                 TravarMouse(false);
+                LiberarSurvive();
                 if (Entrada.Reiniciar) Recomecar();
+                else if (Entrada.Fase == NumeroDoSurvive) { Zerar(); Trocar(NumeroDoSurvive, true); }
                 else if (Entrada.Atirar) Trocar(1, false);
                 break;
             case Estado.Pausado:
@@ -368,6 +396,7 @@ public abstract class Fase : MonoBehaviour
                     Trocar(1, true);
                 }
                 else if (Entrada.Reiniciar) Recomecar();
+                else if (Horda > 0 && Time.time > fimDaPartida + 1.5f && Entrada.Atirar) Trocar(1, false);
                 else if (Venceu && Time.time > fimDaPartida + 1.5f && Entrada.Atirar)
                 {
                     if (Numero < UltimaFase)
@@ -410,8 +439,9 @@ public abstract class Fase : MonoBehaviour
             else if (it.tipo == Item.Tipo.Balas)
             {
                 balas += BalasPorCaixa;
+                cartuchos += CartuchosPorCaixa;
                 Tocar(Sons.Recarga, 1f);
-                Avisar("+" + BalasPorCaixa + " balas", 1.5f);
+                Avisar("+" + BalasPorCaixa + " balas" + (CartuchosPorCaixa > 0 ? " e +" + CartuchosPorCaixa + " cartuchos" : ""), 1.5f);
             }
             else
             {
@@ -423,6 +453,18 @@ public abstract class Fase : MonoBehaviour
             itens.RemoveAt(i);
             Destroy(it.gameObject);
         }
+    }
+
+    // Deixa um item no lugar onde um zumbi caiu
+    protected void SoltarItem(Item.Tipo tipo, Vector3 onde)
+    {
+        itens.Add(Item.Criar(transform, tipo, new Vector2(onde.x, onde.z), Kit.Chao(onde)));
+    }
+
+    protected bool TemNoChao(Item.Tipo tipo)
+    {
+        foreach (Item it in itens) if (it.tipo == tipo) return true;
+        return false;
     }
 
     // A chave ao alcance da mao, ou null
@@ -507,6 +549,7 @@ public abstract class Fase : MonoBehaviour
     public void MorreuZumbi(Vector3 onde)
     {
         mortos++;
+        AoMatar(onde);
     }
 
     // ==================== AVISOS E SOM ====================

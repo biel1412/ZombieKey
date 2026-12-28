@@ -9,9 +9,10 @@ public class Item : MonoBehaviour
 
     public Color Cor { get { return Kit.Cor(tipo == Tipo.Diamante ? 0xFF3B5C : tipo == Tipo.Chave ? 0xFFCB3D : tipo == Tipo.Balas ? 0xE8A53A : 0xE8463C); } }
 
-    public static Item Criar(Transform pai, Tipo tipo, Vector2 onde)
+    public static Item Criar(Transform pai, Tipo tipo, Vector2 onde, float chao = 0f)
     {
         float y = tipo == Tipo.Chave ? 0.642f : tipo == Tipo.Diamante ? 1.2f : 0.75f;
+        y += chao;
         Transform t = Kit.Grupo(tipo.ToString(), pai, new Vector3(onde.x, y, onde.y));
         Item it = t.gameObject.AddComponent<Item>();
         it.tipo = tipo;

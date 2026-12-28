@@ -22,6 +22,8 @@ public class Zumbi : MonoBehaviour
     Vector3 passeio, empurrao, tombo;
     Transform poca;
     const float TempoDaPoca = 4f;
+    bool escala;                          // passa por cima de muretas e sobe escadas (modo survive)
+    float maisPerto = 999f, horaMaisPerto, chaoDoTombo;
 
     public bool Morto { get { return morto; } }
     public bool Irritado { get { return irritado; } }
@@ -98,6 +100,7 @@ public class Zumbi : MonoBehaviour
         float altura = Mathf.Abs(ate.y);
         ate.y = 0f;
         float dist = ate.magnitude;
+        if (dist < maisPerto - 1f || dist < 5f) { maisPerto = dist; horaMaisPerto = Time.time; }
         if (!irritado && fase.Jogando && dist < DistanciaQueEnxerga && altura < 2.5f && Enxerga()) Acordar();
 
         if (Time.time > proximoGemido)
@@ -203,9 +206,39 @@ public class Zumbi : MonoBehaviour
         {
             Vector3 dir = Quaternion.Euler(0f, d, 0f) * querIr;
             RaycastHit hit;
-            if (!Physics.SphereCast(transform.position + Vector3.up * 0.8f, 0.35f, dir, out hit, 1.3f, Kit.TudoMenosJogador)) return dir;
+            if (!Physics.SphereCast(transform.position + Vector3.up * (escala ? 1.35f : 0.8f), 0.35f, dir, out hit, 1.3f, Kit.TudoMenosJogador)) return dir;
         }
         return -querIr;
+    }
+
+    // ---------- MODO SURVIVE ----------
+    // Ja entra atras do jogador, e sobe na fonte, na piscina e na escada para nao sobrar lugar seguro
+    public void Cacar()
+    {
+        escala = true;
+        corpo.stepOffset = 0.9f;
+        horaMaisPerto = Time.time;
+        Acordar();
+    }
+
+    // Faz tempo que nao consegue chegar mais perto do jogador
+    public bool SemChegarPerto { get { return !morto && Time.time > horaMaisPerto + 7f; } }
+
+    public void Mudar(Vector2 onde)
+    {
+        corpo.enabled = false; // o CharacterController desfaz mudancas de lugar enquanto esta ligado
+        transform.position = new Vector3(onde.x, 0.1f, onde.y);
+        corpo.enabled = true;
+        maisPerto = 999f;
+        horaMaisPerto = Time.time;
+        golpe = -1f;
+    }
+
+    // Tira o corpo e o sangue do cenario
+    public void Sumir()
+    {
+        if (poca != null) Destroy(poca.gameObject);
+        Destroy(gameObject);
     }
 
     // Para as cenas: anda devagar
@@ -237,6 +270,7 @@ public class Zumbi : MonoBehaviour
         morto = true;
         corpo.enabled = false;
         tombo = dir.normalized;
+        chaoDoTombo = Kit.Chao(transform.position);
         fase.MorreuZumbi(transform.position);
     }
 
@@ -256,7 +290,7 @@ public class Zumbi : MonoBehaviour
         {
             transform.position += tombo * 1.6f * (1f - t) * Time.deltaTime;
             Vector3 chao = transform.position;
-            chao.y = Mathf.Lerp(chao.y, 0.12f, t);
+            chao.y = Mathf.Lerp(chao.y, chaoDoTombo + 0.12f, t);
             transform.position = chao;
             // Cai para tras, na direcao do tiro
             Quaternion deitado = Quaternion.LookRotation(-tombo) * Quaternion.Euler(-88f, 0f, 0f);
@@ -277,8 +311,7 @@ public class Zumbi : MonoBehaviour
     void DerramarSangue()
     {
         Vector3 p = transform.position + tombo * 0.7f;
-        RaycastHit hit;
-        p.y = Physics.Raycast(p + Vector3.up, Vector3.down, out hit, 3f, Kit.SoCenario) ? hit.point.y : 0f;
+        p.y = Kit.Chao(p);
         poca = Kit.Grupo("Sangue", fase.transform, p);
         Material m = Kit.Mat(Kit.Cor(0x4A1013));
         for (int i = 0; i < 4; i++)

@@ -67,12 +67,22 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 - Sem a cura, ou se ele escolher matar: depois aparecem "Se matar" e "Se render".
 - No menu, a tecla 5 troca entre começar com a doze e com a cura.
 
+## Modo survive
+
+- Libera quando a história termina, em qualquer final, e continua liberado nas próximas vezes. No menu, a tecla 6 abre o modo.
+- Hordas sem fim na praça da fase 2: 5 zumbis na primeira, 10 na segunda, 15 na terceira e assim por diante. A partir da 3ª, alguns são de camiseta azul.
+- Começa com vida cheia, a pistola (16 balas) e a doze (8 cartuchos).
+- Balas e kits só caem dos zumbis, ao acaso: 30% soltam uma caixa (5 balas e 2 cartuchos) e 6% soltam um kit de 50 de vida. Quem está quase sem munição tem mais sorte.
+- A pontuação é o total de abates. O recorde fica guardado no computador.
+- No máximo 16 zumbis vivos ao mesmo tempo. Os outros da horda entram conforme eles caem.
+
 ## Arquivos em `Assets`
 
 | Arquivo | O que tem |
 | --- | --- |
 | `Fase.cs` | Regras e fluxo de todas as fases |
 | `Fase1.cs`, `Fase2.cs`, `Fase3.cs`, `Fase4.cs`, `Fase5.cs` | Regras e posições de cada fase |
+| `Survive.cs` | Modo survive: hordas e o que cai dos zumbis |
 | `Cenario.cs` | Céu, luz, chão, árvores e peças prontas |
 | `Cenario1.cs`, `Cenario2.cs`, `Cenario3.cs` | Construções de cada fase (a fase 4 usa a praça do `Cenario2.cs`, e a fase 5, a floresta do `Cenario1.cs`) |
 | `Fogueira.cs` | Fogueira da largada: pedras, lenha, fogo, faíscas e fumaça |

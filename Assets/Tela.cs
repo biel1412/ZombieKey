@@ -90,6 +90,12 @@ public class Tela : MonoBehaviour
         if (fase.TotalChaves == 0 && fase.Bolsa == "") return;
         float lado = (fase.TotalChaves == 1 ? 9f : 27f) * u, x = w - lado - 3 * u, y = 3 * u;
         Painel(x, y, lado, 6.5f * u);
+        if (fase.Horda > 0) // modo survive: a pontuacao fica embaixo da horda
+        {
+            Painel(x, y + 8 * u, lado, 9.5f * u);
+            Texto(x + 2.5f * u, y + 8 * u, 11 * u, 9.5f * u, "Abates", 2.7f, Creme, TextAnchor.MiddleLeft);
+            Texto(x + 13 * u, y + 8 * u, 11.5f * u, 9.5f * u, "" + fase.mortos, 6f, Amarelo, TextAnchor.MiddleRight);
+        }
         float cx = x + 2 * u;
         if (fase.TotalChaves == 0) Texto(x, y, lado, 6.5f * u, fase.Bolsa, 2.7f, Amarelo, TextAnchor.MiddleCenter);
         for (int i = 0; i < fase.TotalChaves; i++) DesenhoDaChave(cx + i * 5.9f * u, y + 2f * u, i < fase.chaves ? Amarelo : new Color(1f, 1f, 1f, 0.2f));
@@ -234,6 +240,7 @@ public class Tela : MonoBehaviour
         Texto(0, h / 2f - 4 * u, w, 12 * u, "ZombieKey", 9f, amarelo, TextAnchor.MiddleCenter);
         Texto(0, h / 2f + 11 * u, w, 6 * u, c.final, 3.4f, creme, TextAnchor.MiddleCenter);
         Texto(0, h - 19 * u, w, 5 * u, "Clique para voltar ao menu. R joga esta fase de novo", 2.7f, apagado, TextAnchor.MiddleCenter);
+        Texto(0, h - 25 * u, w, 5 * u, "Modo survive liberado! Aperte " + Fase.NumeroDoSurvive + " para jogar", 3f, new Color(Amarelo.r, Amarelo.g, Amarelo.b, apagado.a), TextAnchor.MiddleCenter);
         if (c.recadoDoFinal != "") Texto(0, h - 11 * u, w, 5 * u, c.recadoDoFinal, 2.5f, apagado, TextAnchor.MiddleCenter);
     }
 
@@ -326,10 +333,12 @@ public class Tela : MonoBehaviour
         float l = 56 * u;
         Bloco(0, 0, l, h, new Color(0.09f, 0.07f, 0.08f, 0.82f), 0f);
         Texto(6 * u, 10 * u, l - 10 * u, 12 * u, "ZombieKey", 8f, Creme, TextAnchor.MiddleLeft);
-        Texto(6 * u, 22 * u, l, 5 * u, "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
+        Texto(6 * u, 22 * u, l, 5 * u, fase.Horda > 0 ? "Modo survive" : "Fase " + fase.Numero + ": " + fase.Nome, 3.2f, Amarelo, TextAnchor.MiddleLeft);
         Controles(6 * u, 36 * u);
         Botao(6 * u, 80 * u, 40 * u, "Clique para jogar");
         Texto(6 * u, 90 * u, 40 * u, 5 * u, "1 a " + Fase.UltimaFase + " escolhe a fase", 2.6f, Apagado, TextAnchor.MiddleCenter);
+        if (fase.Horda > 0) Texto(6 * u, 27.5f * u, 46 * u, 5 * u, Fase.Recorde > 0 ? "Seu recorde: " + Fase.Recorde + " abates" : "Aguente o máximo de hordas", 2.6f, Creme, TextAnchor.MiddleLeft);
+        else if (Fase.SurviveLiberado) Texto(6 * u, 94.5f * u, 40 * u, 4 * u, Fase.NumeroDoSurvive + " joga o modo survive", 2.6f, Amarelo, TextAnchor.MiddleCenter);
         if (fase.OpcaoDoMenu != "") Texto(6 * u, 27.5f * u, 46 * u, 5 * u, fase.OpcaoDoMenu, 2.6f, Creme, TextAnchor.MiddleLeft);
     }
 
@@ -349,7 +358,7 @@ public class Tela : MonoBehaviour
         Texto(x, 12 * u, 44 * u, 10 * u, "Pausado", 7f, Creme, TextAnchor.MiddleLeft);
         Controles(x, 28 * u);
         Botao(x, 74 * u, 44 * u, "Clique para continuar");
-        if (!fase.Vencida) Texto(x, 84 * u, 44 * u, 5 * u, "R recomeça a fase", 2.7f, Apagado, TextAnchor.MiddleCenter);
+        if (!fase.Vencida) Texto(x, 84 * u, 44 * u, 5 * u, fase.Horda > 0 ? "R recomeça da horda 1" : "R recomeça a fase", 2.7f, Apagado, TextAnchor.MiddleCenter);
     }
 
     void Fim()
@@ -363,8 +372,16 @@ public class Tela : MonoBehaviour
               fase.Venceu ? Amarelo : Vermelho, TextAnchor.MiddleCenter);
         int s = (int)fase.tempo, pontaria = fase.tiros == 0 ? 0 : fase.acertos * 100 / fase.tiros;
         Linha(x, 38 * u, "Tempo", s / 60 + ":" + (s % 60).ToString("00"));
-        Linha(x, 45 * u, "Zumbis derrotados", fase.mortos + " de " + fase.TotalZumbis);
+        Linha(x, 45 * u, fase.Horda > 0 ? "Total de abates" : "Zumbis derrotados", fase.Horda > 0 ? "" + fase.mortos : fase.mortos + " de " + fase.TotalZumbis);
         Linha(x, 52 * u, "Pontaria", pontaria + "%");
+        if (fase.Horda > 0)
+        {
+            Linha(x, 31 * u, "Horda", "" + fase.Horda);
+            Linha(x, 59 * u, fase.BateuRecorde ? "Novo recorde!" : "Seu recorde", Fase.Recorde + (Fase.Recorde == 1 ? " abate" : " abates"));
+            Botao(x + 8 * u, 72 * u, 44 * u, "Aperte R para tentar de novo");
+            Texto(x + 8 * u, 82 * u, 44 * u, 5 * u, "Clique para voltar ao menu", 2.7f, Apagado, TextAnchor.MiddleCenter);
+            return;
+        }
         Linha(x, 59 * u, "Balas restantes", "" + fase.balas);
         if (fase.Venceu)
         {
