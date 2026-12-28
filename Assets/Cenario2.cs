@@ -73,7 +73,7 @@ public class Cenario2 : Cenario
         for (int i = 0; i < 5; i++)
         {
             Vector3 p = new Vector3(-16.8f + i * 8.4f, 1.5f, -18.5f), e = new Vector3(8.4f, 3f, 1.3f);
-            if (m != null) Pele.Caixa(fixo, p, e, m, 2.4f, true, false);
+            if (m != null) Pele.Caixa(fixo, p, e, m, 3.2f, true, false);
             else Kit.Caixa(fixo, p, e, Pedra, true);
         }
         // Lajes tortas em cima, como no desenho
@@ -93,7 +93,7 @@ public class Cenario2 : Cenario
         Material muro = Pele.Mat("muro", Kit.Cor(0xC8BEB4));
 
         // Base alta de pedra, paredes e telhado
-        if (muro != null) Pele.Caixa(fixo, new Vector3(cx, Piso / 2f, cz), new Vector3(larg, Piso, prof), muro, 2.4f, true, false);
+        if (muro != null) Pele.Caixa(fixo, new Vector3(cx, Piso / 2f, cz), new Vector3(larg, Piso, prof), muro, 3.2f, true, false);
         else Caixa(fixo, new Vector3(cx, Piso / 2f, cz), new Vector3(larg, Piso, prof), Pedra, true);
         Caixa(fixo, new Vector3(cx, Piso + AltoCasa / 2f, cz), new Vector3(larg - 0.2f, AltoCasa, prof - 0.2f), Bege, true);
         Caixa(fixo, new Vector3(cx, Piso + 0.05f, cz), new Vector3(larg + 0.2f, 0.22f, prof + 0.2f), Branco);
@@ -167,7 +167,7 @@ public class Cenario2 : Cenario
         else
         {
             GameObject vidro = Kit.Caixa(t, new Vector3(0f, 0f, -0.08f), new Vector3(l, 1.7f, 0.08f), Kit.Cor(0x24485C));
-            vidro.GetComponent<Renderer>().sharedMaterial = Pele.Agua();
+            vidro.GetComponent<Renderer>().sharedMaterial = Pele.Vidro();
         }
         Caixa(t, new Vector3(0f, 0f, -0.13f), new Vector3(0.07f, 1.7f, 0.05f), Branco);
         Caixa(t, new Vector3(0f, 0f, -0.13f), new Vector3(l, 0.08f, 0.05f), Branco);
@@ -208,8 +208,7 @@ public class Cenario2 : Cenario
             Caixa(fixo, c + q * new Vector3(0f, alto / 2f, raio - grosso / 2f), new Vector3(l, alto, grosso), cor, solido).transform.localRotation = q;
             Caixa(fixo, c + q * new Vector3(0f, alto + 0.03f, raio - grosso / 2f), new Vector3(l * 1.03f, 0.09f, grosso + 0.14f), cor).transform.localRotation = q;
         }
-        GameObject g = Kit.Peca(PrimitiveType.Cylinder, fixo, c + Vector3.up * agua, new Vector3(raio * 2f - grosso, 0.02f, raio * 2f - grosso), Kit.Cor(0x3E7A86));
-        g.GetComponent<Renderer>().sharedMaterial = Pele.Agua();
+        Vestir(Pele.Disco(), raiz, c + Vector3.up * agua, Vector3.one * (raio - grosso * 0.5f), Pele.Agua());
     }
 
     void AFonte()
@@ -233,6 +232,9 @@ public class Cenario2 : Cenario
     // A agua cai da ponta para o primeiro prato, dele para o segundo e dai para o tanque
     public override void Animar()
     {
+        // A superficie da agua balanca devagar
+        Pele.Agua().mainTextureOffset = new Vector2(Mathf.Sin(Time.time * 0.35f), Mathf.Cos(Time.time * 0.27f)) * 0.03f;
+
         Vector3 c = new Vector3(Fonte.x, 0f, Fonte.y);
         for (int i = 0; i < gotas.Length; i++)
         {

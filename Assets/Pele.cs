@@ -35,17 +35,48 @@ public static class Pele
         return m;
     }
 
-    // Agua escura e brilhante
-    public static Material Agua()
+    static Material Brilhante(string chave, string imagem, Color cor)
     {
         Material m;
-        if (materiais.TryGetValue("agua", out m) && m != null) return m;
+        if (materiais.TryGetValue(chave, out m) && m != null) return m;
         m = new Material(Kit.Mat(Color.white));
-        m.color = Kit.Cor(0x3E7A86);
-        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.92f);
-        if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.25f);
-        materiais["agua"] = m;
+        Texture2D t = imagem == null ? null : Imagem(imagem);
+        if (t != null) { m.mainTexture = t; m.color = Color.white; }
+        else m.color = cor;
+        if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.9f);
+        materiais[chave] = m;
         return m;
+    }
+
+    // Agua com ondas e folhas boiando
+    public static Material Agua() { return Brilhante("agua brilhante", "agua", Kit.Cor(0x3E7A86)); }
+    public static Material Vidro() { return Brilhante("vidro", null, Kit.Cor(0x24485C)); }
+
+    static Mesh disco;
+    // Disco deitado de raio 1
+    public static Mesh Disco()
+    {
+        if (disco != null) return disco;
+        const int n = 40;
+        Vector3[] v = new Vector3[n + 1], no = new Vector3[n + 1];
+        Vector2[] uv = new Vector2[n + 1];
+        int[] t = new int[n * 3];
+        for (int i = 0; i <= n; i++)
+        {
+            float a = i * Mathf.PI * 2f / n;
+            v[i] = i == n ? Vector3.zero : new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            no[i] = Vector3.up;
+            uv[i] = new Vector2(v[i].x, v[i].z);
+            if (i == n) continue;
+            t[i * 3] = n; t[i * 3 + 1] = (i + 1) % n; t[i * 3 + 2] = i;
+        }
+        disco = new Mesh();
+        disco.vertices = v;
+        disco.normals = no;
+        disco.uv = uv;
+        disco.triangles = t;
+        disco.RecalculateBounds();
+        return disco;
     }
 
     // Caixa com a textura em tamanho real. Os veios seguem o lado mais comprido de cada face.

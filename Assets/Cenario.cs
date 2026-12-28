@@ -69,8 +69,8 @@ public abstract class Cenario
         if (cor.Equals(Laranja)) return Pele.Mat("madeira", Kit.Cor(0xFF9A48));
         if (cor.Equals(Pedra)) return Pele.Mat("pedra", Color.white);
         if (cor.Equals(Tijolo)) return Pele.Mat("pedra", Kit.Cor(0xC08070));
-        if (cor.Equals(Bege)) return Pele.Mat("branca", Kit.Cor(0xDDB488));
-        if (cor.Equals(PedraAzul)) return Pele.Mat("pedra", Kit.Cor(0xE6F4FF));
+        if (cor.Equals(Bege)) return Pele.Mat("reboco", Kit.Cor(0xF2E2CC));
+        if (cor.Equals(PedraAzul)) return Pele.Mat("marmore", Color.white);
         if (cor.Equals(PedraLaranja)) return Pele.Mat("pedra", Kit.Cor(0xF09A58));
         return null;
     }
@@ -78,7 +78,8 @@ public abstract class Cenario
     protected static GameObject Caixa(Transform pai, Vector3 pos, Vector3 escala, Color cor, bool solido = false, float brilho = 0f)
     {
         Material m = brilho > 0f ? null : Textura(cor);
-        return m == null ? Kit.Caixa(pai, pos, escala, cor, solido, brilho) : Pele.Caixa(pai, pos, escala, m, 1.7f, solido);
+        return m == null ? Kit.Caixa(pai, pos, escala, cor, solido, brilho) : Pele.Caixa(pai, pos, escala, m, cor.Equals(Bege) ? 4f : cor.Equals(PedraAzul) ? 2.6f : 1.7f, solido,
+            !cor.Equals(Bege) && !cor.Equals(PedraAzul)); // reboco e marmore nao tem veio para girar
     }
 
     protected static GameObject Peca(PrimitiveType tipo, Transform pai, Vector3 pos, Vector3 escala, Color cor, bool solido = false, float brilho = 0f)
