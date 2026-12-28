@@ -3,11 +3,11 @@ using UnityEngine;
 // FASE 1: a casa vermelha. Ache a chave e abra a porta.
 public class Fase1 : Fase
 {
-    public const int PrecoDaVida = 3; // moedas
+    public const int PrecoDaVida = 4; // moedas
 
     public override int Numero { get { return 1; } }
     public override string Nome { get { return "a casa vermelha"; } }
-    public override int BalasIniciais { get { return 20; } }
+    public override int BalasIniciais { get { return 16; } }
     public override bool UsaMoedas { get { return true; } }
     protected override string AvisoInicial { get { return "Siga a trilha e ache a chave"; } }
     protected override Cenario CriarCenario() { return new Cenario1(transform); }

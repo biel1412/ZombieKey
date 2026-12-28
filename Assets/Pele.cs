@@ -79,6 +79,23 @@ public static class Pele
         return disco;
     }
 
+    static Mesh discoInteiro;
+    // O mesmo disco, com a imagem aparecendo inteira uma vez so
+    public static Mesh DiscoInteiro()
+    {
+        if (discoInteiro != null) return discoInteiro;
+        Mesh d = Disco();
+        Vector2[] uv = d.uv;
+        for (int i = 0; i < uv.Length; i++) uv[i] = uv[i] * 0.5f + new Vector2(0.5f, 0.5f);
+        discoInteiro = new Mesh();
+        discoInteiro.vertices = d.vertices;
+        discoInteiro.normals = d.normals;
+        discoInteiro.uv = uv;
+        discoInteiro.triangles = d.triangles;
+        discoInteiro.RecalculateBounds();
+        return discoInteiro;
+    }
+
     // Caixa com a textura em tamanho real. Os veios seguem o lado mais comprido de cada face.
     public static GameObject Caixa(Transform pai, Vector3 pos, Vector3 escala, Material mat, float metros, bool solido, bool girar = true)
     {

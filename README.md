@@ -33,36 +33,37 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 - Começa com a conversa dos dois na largada: ela foi mordida, e ele vai atrás da cura do dr. Martin. Clique passa a fala e Esc pula a conversa.
 - Ela espera ao lado da fogueira. Com E, dá para falar com ela.
-- 20 balas e 8 zumbis: comum (2 tiros), corredor (1 tiro) e o de camiseta azul (4 tiros de pistola ou 1 de doze).
+- 16 balas e 8 zumbis: comum (2 tiros), corredor (1 tiro) e o de camiseta azul (4 tiros de pistola ou 1 de doze).
 - Tiro na cabeça vale por dois, menos no de camiseta azul.
-- Cada zumbi solta 1 moeda. A loja no telhado vende 50 de vida por 3 moedas.
+- Cada zumbi solta 1 moeda. A loja no telhado vende 50 de vida por 4 moedas.
 - A porta só abre com a chave.
 
 ## Fase 2: a praça
 
 - Começa ao passar pela porta da fase 1, com vida cheia e 10 balas.
 - 4 chaves abrem a porta da casa: atrás da fonte, dentro da piscina, atrás do pinheiro e na frente do prédio.
-- 11 zumbis (2 de camiseta azul), 8 caixas de 5 balas (40 no total) e 2 kits de 50 de vida.
+- 11 zumbis (2 de camiseta azul), 5 caixas de 5 balas (25 no total) e 1 kit de 50 de vida.
 - No menu, as teclas 1 a 5 escolhem a fase.
 
 ## Fase 3: a casa e o laboratório
 
 - Começa com a vida e as balas que sobraram da fase 2. Aberta direto pelo menu, começa com 10 balas e vida cheia.
 - O caderno na mesa conta a história e traz o código da porta do laboratório, que muda a cada partida.
-- O diamante no quarto abre só uma das duas prateleiras: a cura ou a doze com 16 cartuchos.
+- O diamante no quarto abre só uma das duas prateleiras: a cura ou a doze com 10 cartuchos.
 - Depois da escolha, ele sai pela mesma porta da entrada. A escolha fica guardada em `Fase.premio` para as próximas fases.
-- 6 zumbis (1 de camiseta azul), 4 caixas de 5 balas e 2 kits de 50 de vida.
+- 6 zumbis (1 de camiseta azul), 2 caixas de 5 balas e 1 kit de 50 de vida.
 
 ## Fase 4: a volta
 
 - De volta à praça da fase 2, com a vida, as balas e o prêmio (cura ou doze) da fase 3. Aberta direto pelo menu, começa com a doze.
-- 14 zumbis: 4 de camiseta azul e 10 vermelhos. A fase termina quando todos caem, e os 4 últimos vêm atrás do jogador.
-- 12 caixas de 5 balas (8 para quem escolheu a cura, que só tem a pistola) e 3 kits de 50 de vida. Se a munição acabar, aparece outra caixa.
+- 14 zumbis: 4 de camiseta azul e 10 vermelhos. Não é preciso matar todos: a placa leva para a floresta a qualquer momento.
+- O relógio de 2 minutos começa aqui e vale para as fases 4 e 5 juntas. Se o tempo acabar, aparece "Você não chegou a tempo" e o jogo recomeça do início.
+- 4 caixas de 5 balas (7 para quem escolheu a cura, que só tem a pistola) e 1 kit de 50 de vida.
 
 ## Fase 5: o reencontro
 
-- De volta à floresta da fase 1, da casa até a largada. São 11 zumbis: 4 de camiseta azul e 7 vermelhos, com 12 caixas de 8 balas (10 com a cura) e 3 kits.
-- Com todos derrotados, chegar perto da fogueira começa a cena final. Ela já virou zumbi.
+- De volta à floresta da fase 1, da casa até a largada. São 11 zumbis: 4 de camiseta azul e 7 vermelhos, com 4 caixas de 5 balas (7 com a cura) e 1 kit.
+- Chegar perto da fogueira antes do tempo acabar começa a cena final, mesmo com zumbis vivos. Quem morre aqui recomeça a fase com o tempo que tinha ao entrar. Ela já virou zumbi.
 - Com a cura: ela volta ao normal, os dois se abraçam e a câmera sobe para o céu.
 - Sem a cura, ou se ele escolher matar: depois aparecem "Se matar" e "Se render".
 - No menu, a tecla 5 troca entre começar com a doze e com a cura.
@@ -75,6 +76,7 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 | `Fase1.cs`, `Fase2.cs`, `Fase3.cs`, `Fase4.cs`, `Fase5.cs` | Regras e posições de cada fase |
 | `Cenario.cs` | Céu, luz, chão, árvores e peças prontas |
 | `Cenario1.cs`, `Cenario2.cs`, `Cenario3.cs` | Construções de cada fase (a fase 4 usa a praça do `Cenario2.cs`, e a fase 5, a floresta do `Cenario1.cs`) |
+| `Fogueira.cs` | Fogueira da largada: pedras, lenha, fogo, faíscas e fumaça |
 | `Item.cs` | Chave, caixa de balas, kit de vida e diamante |
 | `Jogador.cs` | Movimento, câmera, pistola e doze |
 | `Zumbi.cs` | Tipos, perseguição e ataque |
@@ -91,4 +93,4 @@ Jogo 3D em C# para Unity. Atravesse a floresta, ache a chave e chegue até a por
 
 ## Cenário
 
-`Assets/Resources/Cenario` guarda as texturas (grama, terra, parede, porta, madeira, casca, pedra, galho, céu, reboco, muro, mármore, água, assoalho, papel de parede, azulejo, piso do laboratório, tecido e as duas portas) e os quatro shaders que as usam. Para trocar uma textura, substitua a imagem mantendo o mesmo nome. Se uma faltar, a peça volta a ter cor lisa.
+`Assets/Resources/Cenario` guarda as texturas (grama, terra, parede, porta, madeira, casca, pedra, galho, céu, reboco, muro, mármore, água, assoalho, papel de parede, azulejo, piso do laboratório, tecido, as duas portas e a fogueira) e os seis shaders que as usam. Para trocar uma textura, substitua a imagem mantendo o mesmo nome. Se uma faltar, a peça volta a ter cor lisa.

@@ -21,12 +21,15 @@ public class Cenario1 : Cenario
     // x, z e quantos barris empilhados
     static readonly Vector3[] PosBarris = { new Vector3(-15f, 5f, 1), new Vector3(-8f, -6f, 1), new Vector3(-2f, 4f, 3) };
 
-    readonly List<Transform> chamas = new List<Transform>();
-    Light luzFogueira;
+    static readonly Vector3 Fogo = new Vector3(13.3f, 0f, 15.4f);
+    Fogueira fogueira;
 
     public Cenario1(Transform pai) : base(pai) { }
 
-    protected override bool Ocupado(Vector2 p) { return p.x < CasaDir + 0.3f && p.y > CasaFrente - 0.4f; }
+    protected override bool Ocupado(Vector2 p)
+    {
+        return p.x < CasaDir + 0.3f && p.y > CasaFrente - 0.4f || (p - new Vector2(Fogo.x, Fogo.z)).magnitude < 1.1f;
+    }
 
     protected override void Construir()
     {
@@ -44,16 +47,7 @@ public class Cenario1 : Cenario
         Enfeites();
     }
 
-    public override void Animar()
-    {
-        float t = Time.time;
-        for (int i = 0; i < chamas.Count; i++)
-        {
-            float p = 1f + Mathf.Sin(t * (9f + i * 2.3f) + i) * 0.2f;
-            chamas[i].localScale = new Vector3(0.45f - i * 0.1f, (0.9f - i * 0.12f) * p, 0.45f - i * 0.1f);
-        }
-        luzFogueira.intensity = 2.2f + Mathf.Sin(t * 11f) * 0.25f + Mathf.Sin(t * 17f) * 0.2f;
-    }
+    public override void Animar() { fogueira.Animar(); }
 
     void Limites()
     {
@@ -194,21 +188,11 @@ public class Cenario1 : Cenario
         }
 
         // Acampamento onde o jogador comeca
-        Vector3 fogo = new Vector3(13f, 0f, 15.5f);
-        for (int i = 0; i < 8; i++)
-        {
-            float a = i * Mathf.PI / 4f;
-            Forma(Kit.Pedra(), fixo, fogo + new Vector3(Mathf.Cos(a) * 0.55f, 0.08f, Mathf.Sin(a) * 0.55f), Vector3.one * 0.32f, Pedra);
-        }
-        for (int i = 0; i < 3; i++)
-        {
-            GameObject lenha = Peca(PrimitiveType.Cylinder, fixo, fogo + new Vector3(0f, 0.14f, 0f), new Vector3(0.13f, 0.42f, 0.13f), MadeiraEscura);
-            lenha.transform.localRotation = Quaternion.Euler(80f, i * 60f, 0f);
-        }
-        Color[] cores = { Kit.Cor(0xF2641A), Kit.Cor(0xFFA126), Kit.Cor(0xFFE07A) };
-        for (int i = 0; i < 3; i++)
-            chamas.Add(Forma(Kit.Pinheiro(), raiz, fogo + new Vector3(0f, 0.2f, 0f), Vector3.one * 0.5f, cores[i], 1.8f).transform);
-        luzFogueira = Kit.Luz(raiz, fogo + new Vector3(0f, 1f, 0f), Kit.Cor(0xFF9440), 9f, 2.2f);
+        fogueira = new Fogueira(fixo, raiz, Fogo);
+        Toco(Fogo + new Vector3(1.5f, 0f, 0.6f), 0.5f);
+        Toco(Fogo + new Vector3(1.2f, 0f, -1.2f), 0.42f);
+        GameObject banco = Peca(PrimitiveType.Cylinder, fixo, Fogo + new Vector3(-0.5f, 0.17f, -2.1f), new Vector3(0.36f, 0.8f, 0.36f), MadeiraEscura, true);
+        banco.transform.localRotation = Quaternion.Euler(90f, 78f, 0f);
 
         Transform barraca = Kit.Grupo("Barraca", fixo, new Vector3(13.4f, 0f, 19f));
         for (int s = -1; s <= 1; s += 2)
@@ -217,5 +201,15 @@ public class Cenario1 : Cenario
             lona.transform.localRotation = Quaternion.Euler(0f, 0f, s * 39f);
         }
         Caixa(barraca, new Vector3(0f, 0.04f, 0f), new Vector3(2.4f, 0.06f, 2.4f), Kit.Cor(0x2B4A50));
+    }
+
+    // Toco serrado, para sentar perto do fogo
+    void Toco(Vector3 onde, float altura)
+    {
+        Material casca = Pele.Mat("casca", Color.white), topo = Pele.Mat("toco", Color.white);
+        GameObject g = Peca(PrimitiveType.Cylinder, fixo, onde + Vector3.up * altura / 2f, new Vector3(0.46f, altura / 2f, 0.46f), MadeiraEscura, true);
+        if (casca == null || topo == null) return;
+        g.GetComponent<Renderer>().sharedMaterial = casca;
+        Vestir(Pele.DiscoInteiro(), fixo, onde + Vector3.up * (altura + 0.005f), new Vector3(0.23f, 1f, 0.23f), topo);
     }
 }

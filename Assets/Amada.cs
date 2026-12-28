@@ -103,10 +103,10 @@ public class Amada : MonoBehaviour
         {
             Boneco.Girar(boneco.tronco, 7f + respira, 0f, -2f, s);
             Boneco.Girar(boneco.cabeca, 6f + respira, Mathf.Sin(t * 0.5f) * 5f, 3f, s);
-            Boneco.Girar(boneco.bracoE, -16f, 0f, 8f, s);
-            Boneco.Girar(boneco.antebracoE, -68f, 0f, 24f, s);
-            Transform a = boneco.antebracoE;
-            boneco.Alcancar(true, a.position - a.up * 0.13f + transform.forward * 0.09f, Vector3.down + transform.right, s);
+            // Os dois cotovelos ficam para fora, ao lado do corpo, e as maos se encontram na frente da barriga
+            Vector3 frente = transform.position + transform.forward * 0.25f, lado = transform.right;
+            boneco.Alcancar(false, frente + Vector3.up * 1.09f - lado * 0.05f, Vector3.down - lado * 2f, s, lado + Vector3.up * 0.35f);
+            boneco.Alcancar(true, frente + Vector3.up * 1.03f + lado * 0.03f, Vector3.down + lado * 2f, s, Vector3.up * 0.3f - lado);
         }
         else
         {

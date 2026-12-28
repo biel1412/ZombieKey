@@ -5,7 +5,7 @@ using UnityEngine;
 // Depois da escolha, a saida e pela mesma porta da entrada.
 public class Fase3 : Fase
 {
-    public const int CartuchosDaDoze = 16;
+    public const int CartuchosDaDoze = 10;
 
     public override int Numero { get { return 3; } }
     public override string Nome { get { return "o laboratório"; } }
@@ -25,8 +25,8 @@ public class Fase3 : Fase
     {
         Zumbi.Tipo.Comum, Zumbi.Tipo.Azul, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor
     };
-    static readonly Vector2[] caixas = { new Vector2(-15.2f, -7f), new Vector2(-5f, 1.6f), new Vector2(0f, 6.6f), new Vector2(18.6f, -6.8f) };
-    static readonly Vector2[] kits = { new Vector2(-3.4f, -7f), new Vector2(0f, -6.9f) };
+    static readonly Vector2[] caixas = { new Vector2(-5f, 1.6f), new Vector2(18.6f, -6.8f) };
+    static readonly Vector2[] kits = { new Vector2(-3.4f, -7f) };
 
     protected override Vector2 InicioJogador { get { return new Vector2(-18.2f, 4.5f); } }
     protected override float GiroInicial { get { return 176f; } }

@@ -1,12 +1,11 @@
 using UnityEngine;
 
 // FASE 5: o reencontro. Ele volta pela floresta da fase 1 ate a largada, onde deixou a amada.
-// O caminho tem 4 zumbis azuis e 7 vermelhos. Quando todos caem e ele chega nela, comeca a cena final:
+// O caminho tem 4 zumbis azuis e 7 vermelhos. Ele so precisa chegar nela antes do tempo acabar. Ai comeca a cena final:
 //   com a cura: ela volta ao normal, os dois se abracam e a camera sobe para o ceu
 //   sem a cura (ou se ele escolher): ele a mata e decide entre se matar e se render
 public class Fase5 : Fase
 {
-    const int UltimosQueAtacam = 4; // quando sobram poucos, eles vem ate o jogador
     const float DistanciaDoEncontro = 5f;
 
     public override int Numero { get { return 5; } }
@@ -46,21 +45,15 @@ public class Fase5 : Fase
         Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Comum,
         Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Comum
     };
-    // 12 caixas. As tres primeiras ficam perto da saida, para quem chega quase sem municao
-    static readonly Vector2[] caixas =
-    {
-        new Vector2(-16.6f, 12.2f), new Vector2(-11f, 12.2f), new Vector2(-8.6f, 11.4f),
-        new Vector2(-18.4f, 9.5f), new Vector2(-7f, 8f), new Vector2(-16f, -6.5f), new Vector2(-9f, -13.6f), new Vector2(-4f, -7f),
-        new Vector2(2f, -14.4f), new Vector2(14.4f, -12.6f), new Vector2(13.8f, 2.6f), new Vector2(6.4f, 3f)
-    };
-    static readonly Vector2[] kits = { new Vector2(-17.8f, 11f), new Vector2(-18.4f, -4.6f), new Vector2(7.4f, -10.4f) };
+    static readonly Vector2[] caixas = { new Vector2(-11f, 12.2f), new Vector2(-16f, -6.5f), new Vector2(-4f, -7f), new Vector2(14.4f, -12.6f) };
+    static readonly Vector2[] kits = { new Vector2(7.4f, -10.4f) };
 
     protected override Vector2 InicioJogador { get { return new Vector2(-14f, 12f); } } // na frente da porta vermelha
     protected override Vector2[] PosChaves { get { return nenhuma; } }
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }
     protected override Zumbi.Tipo[] Tipos { get { return tipos; } }
     protected override Vector2[] CaixasDeBalas { get { return caixas; } }
-    protected override int BalasPorCaixa { get { return premio == Premio.Cura ? 10 : 8; } } // quem tem a cura so tem a pistola
+    protected override int BalasPorCaixa { get { return premio == Premio.Cura ? 7 : 5; } } // quem tem a cura so tem a pistola
     protected override Vector2[] KitsDeVida { get { return kits; } }
     public override string Bolsa { get { return premio == Premio.Cura ? "A cura" : premio == Premio.Doze ? "A doze" : ""; } }
 
@@ -70,25 +63,18 @@ public class Fase5 : Fase
 
     protected override void AoMontar() { amada = Amada.Criar(transform, DaqueleLado, new Vector3(16f, 0f, 17f), Amada.Pose.Zumbi); }
 
-    protected override void AoMorrerZumbi()
-    {
-        int faltam = TotalZumbis - mortos;
-        if (faltam == 0) { Avisar("O caminho está livre. Vá até ela", 4f); return; }
-        Avisar(faltam == 1 ? "Falta 1 zumbi!" : "Faltam " + faltam + " zumbis", 1.5f);
-        if (faltam <= UltimosQueAtacam) AcordarTodos();
-    }
+    protected override void AoComecar() { LigarRelogio(); }
 
     protected override void AoJogar()
     {
-        if (mortos < TotalZumbis) SocorrerSemMunicao();
-        if (Vector3.Distance(jogador.transform.position, DaqueleLado) > DistanciaDoEncontro) return;
-        if (mortos >= TotalZumbis) Encontro();
-        else if (Time.time > fimDoAviso) Avisar("Ainda tem zumbis por perto. Acabe com eles primeiro", 1.5f);
+        if (Vector3.Distance(jogador.transform.position, DaqueleLado) < DistanciaDoEncontro) Encontro();
     }
 
     // ---------- O ENCONTRO ----------
     void Encontro()
     {
+        PararRelogio();
+        TirarZumbis(); // os que ficaram para tras nao entram na cena
         ComecarCena();
         amada.SemColisao();
         jogador.Posicionar(DesteLado, DaqueleLado, Jogador.Pose.Parado);

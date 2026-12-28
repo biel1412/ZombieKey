@@ -39,6 +39,7 @@ public class Tela : MonoBehaviour
         if (fase.NoPainel) { if (fase.Digitado != null) Teclado(); else Caderno(); return; }
         Dano();
         Bolsa();
+        Relogio();
         Vida();
         Municao();
         Mira();
@@ -98,6 +99,16 @@ public class Tela : MonoBehaviour
         }
         if (fase.TotalChaves == 0) Texto(x, y, lado, 6.5f * u, fase.Bolsa, 2.7f, Amarelo, TextAnchor.MiddleCenter);
         for (int i = 0; i < fase.TotalChaves; i++) DesenhoDaChave(cx + i * 5.9f * u, y + 2f * u, i < fase.chaves ? Amarelo : new Color(1f, 1f, 1f, 0.2f));
+    }
+
+    // Quanto falta para chegar ate ela
+    void Relogio()
+    {
+        if (!fase.RelogioLigado) return;
+        int s = Mathf.CeilToInt(fase.Relogio);
+        float l = 22 * u, x = (w - l) / 2f;
+        Painel(x, 3 * u, l, 9 * u);
+        Texto(x, 3 * u, l, 9 * u, s / 60 + ":" + (s % 60).ToString("00"), 6f, s > 30 ? Creme : Vermelho, TextAnchor.MiddleCenter);
     }
 
     void DesenhoDaChave(float x, float y, Color c)
@@ -354,7 +365,7 @@ public class Tela : MonoBehaviour
         Bloco(0, 0, w, h, new Color(0.05f, 0.04f, 0.05f, 0.82f * t), 0f);
         if (t < 1f) return;
         float x = w / 2f - 30 * u;
-        Texto(x, 18 * u, 60 * u, 11 * u, fase.Venceu ? "Fase " + fase.Numero + " completa!" : "Os zumbis te pegaram", 6.5f,
+        Texto(x, 18 * u, 60 * u, 11 * u, fase.Venceu ? "Fase " + fase.Numero + " completa!" : fase.Atrasado ? "Você não chegou a tempo" : "Os zumbis te pegaram", 6.5f,
               fase.Venceu ? Amarelo : Vermelho, TextAnchor.MiddleCenter);
         int s = (int)fase.tempo, pontaria = fase.tiros == 0 ? 0 : fase.acertos * 100 / fase.tiros;
         Linha(x, 38 * u, "Tempo", s / 60 + ":" + (s % 60).ToString("00"));
@@ -368,7 +379,7 @@ public class Tela : MonoBehaviour
             Botao(x + 8 * u, by, 44 * u, fase.Numero < Fase.UltimaFase ? "Clique para a fase " + (fase.Numero + 1) : "Clique para voltar ao menu");
             Texto(x + 8 * u, by + 10 * u, 44 * u, 5 * u, "R joga esta fase de novo", 2.7f, Apagado, TextAnchor.MiddleCenter);
         }
-        else Botao(x + 8 * u, 72 * u, 44 * u, "Aperte R para tentar de novo");
+        else Botao(x + 8 * u, 72 * u, 44 * u, fase.Atrasado ? "Clique para recomeçar do início" : "Aperte R para tentar de novo");
     }
 
     void Linha(float x, float y, string nome, string valor)

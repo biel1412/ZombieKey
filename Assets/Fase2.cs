@@ -38,13 +38,12 @@ public class Fase2 : Fase
         Zumbi.Tipo.Comum, Zumbi.Tipo.Azul, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor,
         Zumbi.Tipo.Comum, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor
     };
-    // 8 caixas de 5 balas = 40
+    // 5 caixas de 5 balas = 25
     static readonly Vector2[] caixas =
     {
-        new Vector2(4.6f, 0.4f), new Vector2(-9.2f, 2.6f), new Vector2(-5.2f, 18f), new Vector2(9.2f, 18.4f),
-        new Vector2(18.6f, -0.8f), new Vector2(18.4f, -15.6f), new Vector2(-6f, -15.4f), new Vector2(-18.4f, -15.4f)
+        new Vector2(4.6f, 0.4f), new Vector2(-5.2f, 18f), new Vector2(18.6f, -0.8f), new Vector2(18.4f, -15.6f), new Vector2(-18.4f, -15.4f)
     };
-    static readonly Vector2[] kits = { new Vector2(18.4f, 13f), new Vector2(-18.8f, 2.4f) };
+    static readonly Vector2[] kits = { new Vector2(18.4f, 13f) };
 
     protected override Vector2 InicioJogador { get { return new Vector2(9f, -8f); } }
     protected override Vector2 InicioDaVisita { get { return new Vector2(-12.7f, 7.6f); } } // ao pe da escada da casa
