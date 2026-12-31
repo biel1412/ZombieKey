@@ -7,7 +7,7 @@ public class Boneco
     public Transform raiz, quadril, tronco, cabeca, mao;
     public Transform bracoE, bracoD, antebracoE, antebracoD, coxaE, coxaD, canelaE, canelaD, dedosE, dedosD;
 
-    Transform punhoE, punhoD;
+    Transform punhoE, punhoD, queixo;
     float alturaQuadril = 0.92f;
     readonly bool detalhado; // true quando usa o modelo com textura
 
@@ -94,6 +94,14 @@ public class Boneco
             }
         }
 
+        if (j.Length > Modelo.Boca) // quem fala tem queixo, e os dentes e o fundo da boca, que ja estao na malha, aparecem quando ele desce
+        {
+            queixo = Kit.Grupo("Queixo", cabeca, j[Modelo.Queixo] - j[Modelo.Cabeca]);
+            Transform boca = Kit.Grupo("Boca", cabeca, j[Modelo.Boca] - j[Modelo.Cabeca]);
+            ossos[Modelo.Queixo] = queixo;
+            ossos[Modelo.Boca] = boca;
+        }
+
         GameObject g = Kit.Grupo("Pele", raiz, Vector3.zero).gameObject;
         if (m.malha.bindposes == null || m.malha.bindposes.Length == 0)
         {
@@ -137,6 +145,34 @@ public class Boneco
         if (p == null || mao.sqrMagnitude < 0.01f) return;
         mao = mao.normalized;
         p.rotation = Quaternion.Slerp(p.rotation, Quaternion.LookRotation(Perpendicular(a.forward, mao), -mao), suave);
+    }
+
+    // Abre a boca: 0 fechada, 1 bem aberta
+    public void Boca(float abertura, float suave)
+    {
+        if (queixo != null) Girar(queixo, abertura * 6f, 0f, 0f, suave);
+    }
+
+    // Mexe a boca acompanhando as letras da fala. Vogais abrem, e M, B e P fecham.
+    // Nao ha voz gravada: a boca segue o ritmo de quem le a frase em voz alta.
+    public static float BocaNaFala(string texto, float segundos)
+    {
+        const float LetrasPorSegundo = 14f;
+        float onde = segundos * LetrasPorSegundo;
+        int i = (int)onde;
+        if (texto == null || i >= texto.Length) return 0f;
+        float agora = Abertura(texto[i]), depois = i + 1 < texto.Length ? Abertura(texto[i + 1]) : 0f;
+        return Mathf.Lerp(agora, depois, onde - i);
+    }
+
+    static float Abertura(char letra)
+    {
+        letra = char.ToLowerInvariant(letra);
+        if ("aáàâã".IndexOf(letra) >= 0) return 1f;
+        if ("eéêoóôõ".IndexOf(letra) >= 0) return 0.75f;
+        if ("iíuú".IndexOf(letra) >= 0) return 0.4f;
+        if ("mbp".IndexOf(letra) >= 0) return 0f;
+        return char.IsLetter(letra) ? 0.25f : 0f;
     }
 
     public void SoltarPunhos(float suave)

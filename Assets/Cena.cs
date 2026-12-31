@@ -25,6 +25,11 @@ public class Cena
     // ---------- O QUE A TELA MOSTRA ----------
     public string Quem { get { return atual == null ? null : atual.quem; } }
     public string Texto { get { return atual == null ? null : atual.texto; } }
+    // Quanto a boca de alguem esta aberta agora, de 0 a 1. So mexe na fala dessa pessoa.
+    public float BocaDe(string quem)
+    {
+        return atual == null || atual.opcoes != null || atual.quem != quem ? 0f : Boneco.BocaNaFala(atual.texto, Time.time - comecou);
+    }
     public string[] Opcoes { get { return atual == null ? null : atual.opcoes; } }
     public float escuro;                // 0 mostra o jogo, 1 cobre tudo de preto
     public string final;                // frase embaixo do FIM

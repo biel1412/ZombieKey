@@ -8,7 +8,8 @@ public class Modelo
 {
     // Ordem das juntas no arquivo
     public const int Quadril = 0, Tronco = 1, Cabeca = 2, BracoE = 3, BracoD = 4, AntebracoE = 5, AntebracoD = 6,
-                     CoxaE = 7, CoxaD = 8, CanelaE = 9, CanelaD = 10, MaoE = 11, MaoD = 12, DedosE = 13, DedosD = 14;
+                     CoxaE = 7, CoxaD = 8, CanelaE = 9, CanelaD = 10, MaoE = 11, MaoD = 12, DedosE = 13, DedosD = 14,
+                     Queixo = 15, Boca = 16; // so em quem fala: a boca e um ponto entre os labios, sem pele presa
 
     static readonly Dictionary<string, Modelo> prontos = new Dictionary<string, Modelo>();
 
@@ -70,13 +71,17 @@ public class Modelo
         return new Vector3(x, y, z);
     }
 
+    // A chave, sem esqueleto, e de metal gasto
+    Material Pele3D() { return juntas.Length > 1 ? global::Pele.Realista(0.0035f, 0.3f, 0.15f, 22f, 0.2f) : global::Pele.Realista(0.004f, 0.75f, 0.5f, 6f, 0.15f); }
+
     // outraRoupa: imagem em Resources usada no lugar da textura normal
     public Material Pele(Color tom, string outraRoupa = null)
     {
         string chave = tom.r + "|" + tom.g + "|" + tom.b + "|" + outraRoupa;
         Material m;
         if (tons.TryGetValue(chave, out m) && m != null) return m;
-        m = new Material(Kit.Mat(Color.white));
+        // Pele e roupa: relevo baixo, um pouco de brilho e textura fina
+        m = Pele3D() ?? new Material(Kit.Mat(Color.white));
         Texture2D outra = outraRoupa == null ? null : Resources.Load<Texture2D>(outraRoupa);
         m.mainTexture = outra != null ? outra : textura;
         m.color = tom;

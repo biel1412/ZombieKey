@@ -90,6 +90,7 @@ public static class Kit
         l.color = cor;
         l.range = alcance;
         l.intensity = forca;
+        if (alcance > 7.5f) Filtro.Registrar(l);
         return l;
     }
 

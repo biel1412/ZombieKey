@@ -111,9 +111,10 @@ Cada kit cura 50. No survive, cada caixa tem 5 balas e 2 cartuchos.
 | `Jogador.cs` | Movimento, câmera, pistola e doze |
 | `Zumbi.cs` | Tipos, perseguição e ataque |
 | `Amada.cs` | A amada: ferida, zumbi, curada |
-| `Cena.cs` | Conversas, escolhas, câmera das cenas e final |
+| `Cena.cs` | Conversas, movimento da boca, escolhas, câmera das cenas e final |
 | `Boneco.cs`, `Modelo.cs` | Corpo, animação e modelos 3D |
-| `Pele.cs` | Texturas, pinheiros e arbustos |
+| `Pele.cs` | Texturas, relevo, pinheiros e arbustos |
+| `Filtro.cs` | Sombras, contraste, brilho e acabamento da imagem |
 | `Tela.cs` | Menu, painel, pausa e fim |
 | `Sons.cs`, `Entrada.cs`, `Kit.cs` | Sons, teclas e ferramentas |
 
@@ -123,4 +124,4 @@ Cada kit cura 50. No survive, cada caixa tem 5 balas e 2 cartuchos.
 
 ## Cenário
 
-`Assets/Resources/Cenario` guarda as texturas (grama, terra, parede, porta, madeira, casca, pedra, galho, céu, reboco, muro, mármore, água, assoalho, papel de parede, azulejo, piso do laboratório, tecido, as duas portas, a fogueira, a barraca e as pedras do chão) e os seis shaders que as usam. Para trocar uma textura, substitua a imagem mantendo o mesmo nome. Se uma faltar, a peça volta a ter cor lisa.
+`Assets/Resources/Cenario` guarda as texturas (grama, terra, parede, porta, madeira, casca, pedra, galho, céu, reboco, muro, mármore, água, assoalho, papel de parede, azulejo, piso do laboratório, tecido, as duas portas, a fogueira, a barraca e as pedras do chão) e os shaders que as usam. `Real.shader` tira o relevo e o brilho da própria imagem, e `Filtro.shader` faz o acabamento da tela. Para trocar uma textura, substitua a imagem mantendo o mesmo nome. Se uma faltar, a peça volta a ter cor lisa.

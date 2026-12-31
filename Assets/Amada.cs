@@ -9,12 +9,14 @@ public class Amada : MonoBehaviour
     public Transform abracado; // quem ela abraca
     Boneco boneco;
     Modelo modelo;
+    Fase fase;
     SkinnedMeshRenderer pele;
     CapsuleCollider corpo;
 
     public static Amada Criar(Transform pai, Vector3 onde, Vector3 olhandoPara, Pose pose)
     {
         Amada a = Kit.Grupo("Amada", pai, onde).gameObject.AddComponent<Amada>();
+        a.fase = pai.GetComponent<Fase>();
         a.Montar();
         a.Vestir(pose == Pose.Zumbi);
         a.pose = pose;
@@ -61,6 +63,7 @@ public class Amada : MonoBehaviour
     void Update()
     {
         float s = Kit.Suave(9f), t = Time.time, respira = Mathf.Sin(t * 1.9f);
+        boneco.Boca(fase != null && fase.NaCena ? fase.cena.BocaDe("ELA") : 0f, Kit.Suave(22f));
         if (pose == Pose.Caida)
         {
             // Cai para tras e fica deitada

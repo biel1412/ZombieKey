@@ -101,6 +101,7 @@ public class Jogador : MonoBehaviour
         }
         cam.nearClipPlane = 0.08f;
         cam.farClipPlane = 200f;
+        Filtro.Ligar(cam);
         alturaCam = transform.position.y;
     }
 
@@ -112,11 +113,22 @@ public class Jogador : MonoBehaviour
         for (int s = -1; s <= 1; s += 2)
             Kit.Peca(PrimitiveType.Cylinder, t, new Vector3(s * 0.022f, 0.04f, 0.42f), new Vector3(0.042f, 0.36f, 0.042f), aco)
                 .transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        Material veio = Pele.Mat("madeira", Kit.Cor(0xB08468));
         Kit.Caixa(t, new Vector3(0f, 0.02f, 0.02f), new Vector3(0.07f, 0.09f, 0.2f), aco);
         Kit.Caixa(t, new Vector3(0f, -0.005f, 0.32f), new Vector3(0.075f, 0.055f, 0.26f), madeira);
         Kit.Caixa(t, new Vector3(0f, -0.07f, -0.06f), new Vector3(0.05f, 0.14f, 0.07f), madeira);
         Kit.Caixa(t, new Vector3(0f, -0.03f, -0.22f), new Vector3(0.05f, 0.11f, 0.32f), madeira).transform.localRotation = Quaternion.Euler(-10f, 0f, 0f);
+        if (veio != null)
+            foreach (Renderer r in t.GetComponentsInChildren<Renderer>())
+                if (r.sharedMaterial == Kit.Mat(madeira)) Encapar(r, veio);
         return t;
+    }
+
+    // Troca a cor lisa pela imagem, no tamanho certo para uma peca pequena
+    static void Encapar(Renderer r, Material m)
+    {
+        r.GetComponent<MeshFilter>().sharedMesh = Pele.MalhaCaixa(r.transform.localScale, 0.5f, r.transform.localPosition, true);
+        r.sharedMaterial = m;
     }
 
     public void GanharDoze(int cartuchos)
@@ -137,6 +149,44 @@ public class Jogador : MonoBehaviour
         proximoTiro = Mathf.Max(proximoTiro, Time.time + 0.25f);
         fase.Tocar(Sons.Recarga, 0.8f);
     }
+
+    bool DozeNaMao { get { return UsandoDoze && doze.gameObject.activeInHierarchy && doze.parent == boneco.mao; } }
+
+    // Pistola, ou nada: a doze volta a acompanhar a mao e os punhos relaxam
+    void SoltarDoze(float s)
+    {
+        boneco.SoltarPunhos(s);
+        doze.localRotation = Quaternion.identity;
+        doze.localPosition = pistola.localPosition;
+        boneco.Dedos(25f, UsandoDoze || pistola.gameObject.activeSelf ? 75f : 25f, s);
+    }
+
+    // Doze com as duas maos: a direita no cabo e a esquerda na madeira embaixo do cano.
+    // Apontando, a coronha encosta no ombro. Andando, ela fica atravessada na frente do corpo.
+    void SegurarDoze(bool apontando, Quaternion mira, float balanco, float suave)
+    {
+        Quaternion corpoTodo = boneco.raiz.rotation;
+        Vector3 frente, cabo;
+        if (apontando)
+        {
+            frente = mira * Vector3.forward;
+            cabo = boneco.bracoD.position + frente * 0.33f + mira * new Vector3(-0.05f, -0.01f, 0f);
+        }
+        else
+        {
+            frente = corpoTodo * new Vector3(-0.72f, -0.3f - balanco * 0.08f, 0.62f).normalized;
+            cabo = boneco.tronco.position + corpoTodo * new Vector3(0.17f + balanco * 0.03f, 0.15f + Mathf.Abs(balanco) * 0.03f, 0.29f);
+        }
+        Vector3 cima = apontando ? mira * Vector3.up : Vector3.up, lado = corpoTodo * Vector3.right;
+        boneco.Alcancar(true, cabo - frente * 0.07f - cima * 0.02f, Vector3.down + lado * 0.9f, suave, frente - cima * 0.35f);
+        doze.rotation = Quaternion.Slerp(doze.rotation, Quaternion.LookRotation(frente, cima), suave);
+        doze.position += boneco.mao.position - doze.TransformPoint(CaboDaDoze);
+        Vector3 telha = doze.TransformPoint(TelhaDaDoze);
+        Vector3 direita = doze.right;
+        boneco.Alcancar(false, telha - doze.up * 0.03f - direita * 0.045f - doze.forward * 0.05f, Vector3.down - lado * 0.8f, suave, doze.forward * 0.7f + direita * 0.6f + doze.up * 0.25f);
+        boneco.Dedos(65f, 75f, suave);
+    }
+    static readonly Vector3 CaboDaDoze = new Vector3(0f, -0.08f, -0.06f), TelhaDaDoze = new Vector3(0f, -0.02f, 0.27f);
 
     void MostrarTiro(bool sim)
     {
@@ -161,6 +211,7 @@ public class Jogador : MonoBehaviour
         recuo = Mathf.Lerp(recuo, 0f, Kit.Suave(12f));
         tremor = Mathf.Lerp(tremor, 0f, Kit.Suave(9f));
         mirando = Entrada.Mirar && !NaEscada;
+        boneco.Boca(0f, Kit.Suave(22f));
 
         Mover();
         if (Entrada.Arma == 1) TrocarArma(false);
@@ -263,6 +314,7 @@ public class Jogador : MonoBehaviour
             Boneco.Girar(boneco.coxaD, -50f + sobe * 25f, 0f, 0f, s);
             Boneco.Girar(boneco.canelaE, 65f + sobe * 15f, 0f, 0f, s);
             Boneco.Girar(boneco.canelaD, 65f - sobe * 15f, 0f, 0f, s);
+            SoltarDoze(s);
             return;
         }
 
@@ -281,6 +333,16 @@ public class Jogador : MonoBehaviour
 
         float respira = Mathf.Sin(Time.time * 2.2f), balanco = Mathf.Sin(passo) * amp;
         bool armaEmPe = mirando || Time.time < ultimoTiro + 0.7f;
+        if (DozeNaMao)
+        {
+            // De lado, com o ombro esquerdo na frente, para a mao esquerda alcancar a doze
+            if (armaEmPe) Boneco.Girar(boneco.tronco, 5f, 30f, 0f, s);
+            else Boneco.Girar(boneco.tronco, 4f + amp * 13f + respira, 10f + balanco * 7f, 0f, s);
+            Boneco.Girar(boneco.cabeca, armaEmPe ? inclinacao * 0.5f : -amp * 9f, armaEmPe ? -27f : -10f - balanco * 6f, armaEmPe ? -6f : 0f, s);
+            SegurarDoze(armaEmPe, Quaternion.Euler(inclinacao - recuo * 3f, giro, 0f), balanco, Kit.Suave(28f));
+            return;
+        }
+        SoltarDoze(s);
         if (armaEmPe)
         {
             float mira = -90f + inclinacao - recuo * 7f;
@@ -379,6 +441,7 @@ public class Jogador : MonoBehaviour
         float s = Kit.Suave(9f), respira = Mathf.Sin(Time.time * 2.2f);
         Vector3 frente = boneco.raiz.forward, lado = boneco.raiz.right, aqui = transform.position;
         recuo = Mathf.Lerp(recuo, 0f, Kit.Suave(9f));
+        boneco.Boca(fase.cena.BocaDe("ELE"), Kit.Suave(22f));
         if (pose == Pose.Ajoelhado) // maos nos olhos, chorando
         {
             float soluco = Mathf.Max(0f, Mathf.Sin(Time.time * 7f)) * Mathf.Clamp01(Mathf.Sin(Time.time * 1.7f) + 0.6f);
@@ -409,6 +472,13 @@ public class Jogador : MonoBehaviour
         }
         else if (pose == Pose.Apontando)
         {
+            if (DozeNaMao)
+            {
+                Boneco.Girar(boneco.tronco, 5f, 30f, 0f, s);
+                Boneco.Girar(boneco.cabeca, 6f, -27f, -6f, s);
+                SegurarDoze(true, boneco.raiz.rotation * Quaternion.Euler(2f - recuo * 3f, 0f, 0f), 0f, s);
+                return;
+            }
             float mira = -88f - recuo * 7f;
             Boneco.Girar(boneco.tronco, 4f, 0f, 0f, s);
             Boneco.Girar(boneco.cabeca, 6f, 0f, 0f, s);
@@ -431,6 +501,12 @@ public class Jogador : MonoBehaviour
             Vector3 costas = parceiro.position + frente * 0.12f;
             boneco.Alcancar(false, costas + Vector3.up * 1.08f - lado * 0.16f, Vector3.down - lado * 2f, s, lado);
             boneco.Alcancar(true, costas + Vector3.up * 1.2f + lado * 0.16f, Vector3.down + lado * 2f, s, -lado + Vector3.up * 0.2f);
+        }
+        else if (DozeNaMao)
+        {
+            Boneco.Girar(boneco.tronco, 3f + respira, 10f, 0f, s);
+            Boneco.Girar(boneco.cabeca, 3f, -10f, 0f, s);
+            SegurarDoze(false, boneco.raiz.rotation, 0f, s);
         }
         else
         {

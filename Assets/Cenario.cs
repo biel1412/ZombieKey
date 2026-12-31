@@ -127,10 +127,12 @@ public abstract class Cenario
             sol = new GameObject("Sol").AddComponent<Light>();
             sol.type = LightType.Directional;
         }
-        sol.color = Kit.Cor(0xFFB47A);
-        sol.intensity = 1.15f;
+        sol.color = Kit.Cor(0xFFC596);
+        sol.intensity = 1.35f;
         sol.shadows = LightShadows.Soft;
-        sol.shadowStrength = 0.75f;
+        sol.shadowStrength = 0.88f;
+        sol.shadowBias = 0.04f;
+        sol.shadowNormalBias = 0.3f;
         sol.transform.rotation = Quaternion.Euler(27f, 58f, 0f);
 
         RenderSettings.sun = sol;
@@ -143,7 +145,6 @@ public abstract class Cenario
         RenderSettings.fogColor = Nevoa;
         RenderSettings.fogStartDistance = 14f;
         RenderSettings.fogEndDistance = 72f;
-        QualitySettings.shadowDistance = 55f;
 
         Material panorama = Pele.Mat("ceu", Color.white, "Ceu");
         Shader ceu = Shader.Find("Skybox/Procedural");

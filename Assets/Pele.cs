@@ -22,7 +22,7 @@ public static class Pele
         if (materiais.TryGetValue(chave, out m) && m != null) return m;
         Texture2D t = Imagem(nome);
         if (t == null) return null;
-        if (shader == null) m = new Material(Kit.Mat(Color.white));
+        if (shader == null) m = Realista(nome) ?? new Material(Kit.Mat(Color.white));
         else
         {
             Shader s = Resources.Load<Shader>("Cenario/" + shader);
@@ -32,6 +32,45 @@ public static class Pele
         m.mainTexture = t;
         m.color = tom;
         materiais[chave] = m;
+        return m;
+    }
+
+    // Como cada imagem reage a luz: relevo em metros, brilho, sombra nas frestas e detalhe fino
+    static Material Realista(string nome)
+    {
+        switch (nome)
+        {
+            case "muro": return Realista(0.05f, 0.18f, 0.7f, 5f, 0.3f);
+            case "rocha": return Realista(0.03f, 0.22f, 0.6f, 5f, 0.5f);
+            case "pedra": return Realista(0.02f, 0.2f, 0.6f, 5f, 0.4f);
+            case "casca": return Realista(0.03f, 0.1f, 0.8f, 4f, 0.4f);
+            case "parede": return Realista(0.014f, 0.22f, 0.6f, 5f, 0.25f);
+            case "madeira": return Realista(0.012f, 0.3f, 0.6f, 5f, 0.25f);
+            case "reboco": return Realista(0.016f, 0.12f, 0.5f, 7f, 0.4f);
+            case "marmore": return Realista(0.003f, 0.62f, 0.2f, 6f, 0.1f);
+            case "azulejo": return Realista(0.006f, 0.68f, 0.3f, 6f, 0.08f);
+            case "pisolab": return Realista(0.004f, 0.6f, 0.3f, 6f, 0.12f);
+            case "assoalho": return Realista(0.008f, 0.5f, 0.5f, 6f, 0.15f);
+            case "tecido": return Realista(0.01f, 0.06f, 0.4f, 9f, 0.4f);
+            case "papel": return Realista(0.003f, 0.12f, 0.2f, 8f, 0.2f);
+            case "porta": case "porta2": return Realista(0.02f, 0.42f, 0.5f, 5f, 0.12f);
+            default: return Realista(0.01f, 0.2f, 0.5f, 5f, 0.25f);
+        }
+    }
+
+    // Devolve null se o shader nao funcionar neste computador; ai vale o material padrao da Unity
+    public static Material Realista(float relevo, float brilho, float frestas, float graoEscala, float graoForca)
+    {
+        Shader s = Resources.Load<Shader>("Cenario/Real");
+        Texture2D grao = Imagem("grao");
+        if (s == null || !s.isSupported || grao == null) return null;
+        Material m = new Material(s);
+        m.SetTexture("_Grao", grao);
+        m.SetFloat("_Relevo", relevo);
+        m.SetFloat("_Liso", brilho);
+        m.SetFloat("_Fresta", frestas);
+        m.SetFloat("_GraoEscala", graoEscala);
+        m.SetFloat("_GraoForca", graoForca);
         return m;
     }
 
@@ -168,7 +207,7 @@ public static class Pele
         return g;
     }
 
-    static Mesh MalhaCaixa(Vector3 e, float metros, Vector3 pos, bool girar)
+    public static Mesh MalhaCaixa(Vector3 e, float metros, Vector3 pos, bool girar)
     {
         // Cada peca comeca num ponto diferente da textura
         int sorte = Mathf.Abs((int)(pos.x * 7f + pos.y * 13f + pos.z * 5f)) % 8;
