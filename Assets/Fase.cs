@@ -233,13 +233,23 @@ public abstract class Fase : MonoBehaviour
     public bool TemChaves { get { return chaves >= TotalChaves; } }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-    static void Comecar()
+    public static void Comecar()
     {
+        ligado = true;
         pularMenu = false;
         abrirVencida = false;
         guardadas.Clear();
         Zerar();
         Abrir(1);
+    }
+
+    // So fica falso com o jogo rodando se a Unity trocou os scripts no meio da partida
+    static bool ligado;
+    protected void OnEnable()
+    {
+        if (ligado) return;
+        ligado = true;
+        new GameObject("Religar").AddComponent<Religar>();
     }
 
     // Partida nova: nada das fases anteriores vale mais
