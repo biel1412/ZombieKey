@@ -20,6 +20,7 @@ public class Zumbi : MonoBehaviour
     {
         public Boneco boneco;
         public float jeito;   // atraso, para os corpos nao se mexerem iguais
+        public float inclina; // tronco para o lado, em graus
         public bool preso;    // sai da massa pela cintura, sem pisar no chao
     }
     readonly List<Corpo> corpos = new List<Corpo>();
@@ -105,9 +106,9 @@ public class Zumbi : MonoBehaviour
         carne = new Carne(fase);
         for (int s = -1; s <= 1; s += 2)
         {
-            Transform t = Kit.Grupo("Metade", transform, new Vector3(s * 0.105f, 0f, 0f));
-            t.localRotation = Quaternion.Euler(0f, s * 13f, s * -4f);
-            corpos.Add(new Corpo { boneco = novo(t), jeito = s * 1.7f });
+            Transform t = Kit.Grupo("Metade", transform, new Vector3(s * 0.215f, 0f, s * 0.05f));
+            t.localRotation = Quaternion.Euler(0f, s * 13f, s * 5.5f);
+            corpos.Add(new Corpo { boneco = novo(t), jeito = s * 1.7f, inclina = s * -12f });
         }
         // A emenda: carne viva da cintura ate os ombros
         carne.Por(transform, new Vector3(0f, 1.3f, 0.075f), new Vector3(0.17f, 0.36f, 0.2f));
@@ -271,7 +272,7 @@ public class Zumbi : MonoBehaviour
 
         float manca = Mathf.Sin(passo) * Mathf.Clamp01(vel);
         float curva = irritado ? 20f : 12f;
-        Boneco.Girar(boneco.tronco, curva + Mathf.Sin(t * 1.3f) * 3f, manca * 10f, manca * 7f, s);
+        Boneco.Girar(boneco.tronco, curva + Mathf.Sin(t * 1.3f) * 3f, manca * 10f, manca * 7f + c.inclina, s);
         Boneco.Girar(boneco.cabeca, -curva * 0.7f, Mathf.Sin(t * 0.8f) * 12f, 12f + Mathf.Sin(t * 1.7f) * 6f, s);
 
         if (golpe >= 0f)
