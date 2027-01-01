@@ -7,6 +7,7 @@ Shader "ZombieKey/Chao"
         _MainTex ("Grama", 2D) = "white" {}
         _Terra ("Terra", 2D) = "white" {}
         _Mascara ("Trilha", 2D) = "black" {}
+        _Lado ("Metros da mascara", Float) = 48
     }
     SubShader
     {
@@ -20,6 +21,7 @@ Shader "ZombieKey/Chao"
         sampler2D _Terra;
         sampler2D _Mascara;
         fixed4 _Color;
+        float _Lado;
         struct Input { float3 worldPos; float3 worldNormal; INTERNAL_DATA };
 
         void vert (inout appdata_full v) { EixoDaMalha(v); }
@@ -31,7 +33,7 @@ Shader "ZombieKey/Chao"
             float2 q = float2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8);
             half3 g1 = tex2D(_MainTex, p / 3.7).rgb;
             half3 g2 = tex2D(_MainTex, q / 6.1).rgb;
-            half2 mapa = tex2D(_Mascara, p / 48.0 + 0.5).rg; // trilha e manchas
+            half2 mapa = tex2D(_Mascara, p / _Lado + 0.5).rg; // trilha e manchas
             half3 grama = lerp(g1, g2, smoothstep(0.35, 0.65, mapa.g)) * lerp(0.8, 1.15, mapa.g);
             half3 terra = tex2D(_Terra, p / 3.1).rgb;
             // A terra entra primeiro nos pontos escuros da grama

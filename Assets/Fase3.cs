@@ -2,7 +2,8 @@ using UnityEngine;
 
 // FASE 3: a casa por dentro. Leia o caderno, ache o diamante, abra o laboratorio
 // e escolha uma das duas prateleiras: a cura ou a doze. A escolha fica em Fase.premio.
-// Depois da escolha, a saida e pela mesma porta da entrada.
+// Depois da escolha, a porta da entrada esta trancada. Ele volta, a porta de aco do fim do laboratorio se abre,
+// e saem os dois zumbis unidos. Por ali ele chega na floresta murada (FaseFloresta), onde esta a chave da casa.
 public class Fase3 : Fase
 {
     public static int CartuchosDaDoze { get { return Conforme(10, 8, 8); } }
@@ -25,17 +26,21 @@ public class Fase3 : Fase
     {
         Zumbi.Tipo.Comum, Zumbi.Tipo.Azul, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor, Zumbi.Tipo.Comum, Zumbi.Tipo.Corredor
     };
-    static readonly Vector2[] caixas = { new Vector2(-5f, 1.6f), new Vector2(18.6f, -6.8f), new Vector2(0f, 6.6f) };
+    static readonly Vector2[] caixas = { Cenario3.CaixaDosFundos, new Vector2(-5f, 1.6f), new Vector2(18.6f, -6.8f), new Vector2(0f, 6.6f) };
     static readonly Vector2[] kits = { new Vector2(-3.4f, -7f), new Vector2(0f, -6.9f) };
 
     protected override Vector2 InicioJogador { get { return new Vector2(-18.2f, 4.5f); } }
-    protected override float GiroInicial { get { return 176f; } }
+    protected override float GiroInicial { get { return Vencida ? -90f : 176f; } }
+    protected override Vector2 InicioDaVisita { get { return new Vector2(Cenario3.PosFundos.x - 0.6f, Cenario3.PosFundos.z); } }
     protected override Vector2[] PosChaves { get { return nenhuma; } }
     protected override Vector2[] Diamantes { get { return diamante; } }
     protected override Vector2[] PosZumbis { get { return zumbisNoMapa; } }
     protected override Zumbi.Tipo[] Tipos { get { return tipos; } }
-    protected override Vector2[] CaixasDeBalas { get { return Primeiros(caixas, 3, 2, 1); } }
+    protected override Vector2[] CaixasDeBalas { get { return Primeiros(caixas, 4, 3, 2); } }
     protected override Vector2[] KitsDeVida { get { return Primeiros(kits, 2, 1, 0); } }
+
+    // Depois da escolha, quem tem a cura so tem a pistola, e precisa de mais balas
+    protected override int BalasPorCaixa { get { return premio == Premio.Cura ? Conforme(10, 9, 8) : Conforme(5, 4, 4); } }
 
     // ---------- ESTADO ----------
     Cenario3 casa;
@@ -46,7 +51,7 @@ public class Fase3 : Fase
 
     protected override Cenario CriarCenario()
     {
-        premio = Premio.Nenhum;
+        if (!Vencida) premio = Premio.Nenhum;
         codigo = Random.Range(1000, 10000).ToString();
         casa = new Cenario3(transform);
         return casa;
@@ -112,7 +117,7 @@ public class Fase3 : Fase
     }
 
     // ---------- O QUE DA PARA USAR ----------
-    enum Alvo { Nada, Caderno, Quarto, Teclado, Cura, Doze }
+    enum Alvo { Nada, Caderno, Quarto, Teclado, Cura, Doze, Fundos }
 
     bool Perto(Vector3 p, float raio)
     {
@@ -130,6 +135,7 @@ public class Fase3 : Fase
             if (!casa.labAberto && Perto(Cenario3.PosTeclado, 1.8f)) return Alvo.Teclado;
             if (premio == Premio.Nenhum && Perto(Cenario3.PosCura, 1.9f)) return Alvo.Cura;
             if (premio == Premio.Nenhum && Perto(Cenario3.PosDoze, 1.9f)) return Alvo.Doze;
+            if (casa.fundosAbertos && Perto(Cenario3.PosFundos, 1.5f)) return Alvo.Fundos;
             return Alvo.Nada;
         }
     }
@@ -147,6 +153,7 @@ public class Fase3 : Fase
                 case Alvo.Teclado: return "Digitar o código";
                 case Alvo.Cura: return temDiamante ? "Usar o diamante e pegar A CURA (só uma vez)" : "A cura. Precisa do diamante";
                 case Alvo.Doze: return temDiamante ? "Usar o diamante e pegar A DOZE (só uma vez)" : "A doze. Precisa do diamante";
+                case Alvo.Fundos: return "Sair pelos fundos";
                 default: return "";
             }
         }
@@ -172,6 +179,10 @@ public class Fase3 : Fase
                 break;
             case Alvo.Cura: Escolher(Premio.Cura); break;
             case Alvo.Doze: Escolher(Premio.Doze); break;
+            case Alvo.Fundos:
+                Tocar(Sons.Passo, 1f);
+                IrPara(NumeroDaFloresta);
+                break;
         }
     }
 
@@ -206,14 +217,94 @@ public class Fase3 : Fase
 
     public override string Bolsa
     {
-        get { return premio == Premio.Cura ? "A cura" : premio == Premio.Doze ? "A doze" : temDiamante ? "Diamante" : ""; }
+        get { return chaveDaCasa ? "Chave da casa" : premio == Premio.Cura ? "A cura" : premio == Premio.Doze ? "A doze" : temDiamante ? "Diamante" : ""; }
     }
 
     // ---------- SAIDA ----------
-    // Antes da escolha, a porta da entrada leva de volta para a praca. Depois, leva para a fase 4.
+    // Antes da escolha, a porta da entrada leva de volta para a praca. Depois, so abre com a chave da casa, e leva para a fase 4.
     protected override bool TemVolta { get { return premio == Premio.Nenhum; } }
     protected override string TextoDaVolta { get { return "Voltar para a praça"; } }
     protected override string TextoDaIda { get { return "Sair da casa"; } }
-    public override bool PodeSair { get { return premio != Premio.Nenhum; } }
-    protected override string DicaDaSaida { get { return "Sair da casa"; } }
+    public override bool PodeSair { get { return premio != Premio.Nenhum && chaveDaCasa; } }
+    protected override bool PodeIr { get { return Vencida && chaveDaCasa; } }
+    protected override string DicaDaSaida { get { return !viuTrancada ? "Sair da casa" : chaveDaCasa ? "Destrancar e sair da casa" : "Porta trancada"; } }
+    protected override string AvisoDaSaida { get { return casa.fundosAbertos ? "Trancada! Falta a chave da casa." : "Trancada! Procure outra saída no laboratório."; } }
+
+    // ---------- A PORTA TRANCADA E OS FUNDOS ----------
+    bool viuTrancada;
+    Zumbi gemeos;
+
+    protected override Vector3 EntradaDe(int anterior) { return anterior == 4 ? cenario.posPorta : Cenario3.PosFundos; }
+
+    // Aberta pela floresta escolhida no menu: a casa ja esta como ele a deixou
+    protected override void AoMontar()
+    {
+        if (!Vencida) return;
+        viuTrancada = leu = temDiamante = true;
+        casa.AbrirQuarto();
+        casa.AbrirLaboratorio();
+        casa.AbrirPrateleira(premio == Premio.Cura);
+        casa.AbrirFundos();
+    }
+
+    protected override void AoRetomar(int de)
+    {
+        if (de != NumeroDaFloresta) return;
+        Vector3 aqui = new Vector3(InicioDaVisita.x, Cenario3.PosFundos.y + 0.05f, InicioDaVisita.y);
+        jogador.Posicionar(aqui, aqui + Vector3.left, Jogador.Pose.Parado);
+        if (chaveDaCasa) Avisar("Agora volte até a porta da entrada", 3f);
+    }
+
+    protected override bool AoTentarSair()
+    {
+        if (viuTrancada) return false;
+        viuTrancada = true;
+        ComecarCena();
+        Vector3 aqui = cenario.posPorta + Vector3.right * 1f;
+        jogador.Posicionar(aqui, cenario.posPorta, Jogador.Pose.Parado);
+        cena.Falar("ELE", "Está trancada... Como isso foi acontecer?", () =>
+        {
+            cena.camera = aqui + new Vector3(-0.95f, 1.6f, -0.75f);
+            cena.alvo = aqui + new Vector3(0f, 1.5f, 0f);
+            cena.abertura = 46f;
+        });
+        cena.Fazer(() =>
+        {
+            SairDaCena();
+            Tocar(Sons.Trava, 1f);
+            // Na entrada do laboratorio, para o que vem a seguir
+            SoltarItem(Item.Tipo.Balas, new Vector3(0.6f, 0.05f, -4.4f));
+            SoltarItem(Item.Tipo.Vida, new Vector3(0.6f, 0.05f, -0.4f));
+            Avisar("Um barulho veio do laboratório...", 4f);
+        });
+        return true;
+    }
+
+    protected override void AoJogar()
+    {
+        if (!viuTrancada || casa.fundosAbertos || jogador.transform.position.x < 2.5f) return;
+        ComecarCena();
+        jogador.Posicionar(jogador.transform.position, Cenario3.PosFundos, Jogador.Pose.Parado);
+        gemeos = Nascer(new Vector2(Cenario3.LugarDosGemeos.x, Cenario3.LugarDosGemeos.z), Zumbi.Tipo.Gemeos);
+        gemeos.transform.localRotation = Quaternion.Euler(0f, -90f, 0f);
+        cena.Esperar(1.9f, () =>
+        {
+            casa.AbrirFundos();
+            Tocar(Sons.Trava, 1f);
+        }, t => VerFundos(5.4f - t * 1.2f));
+        cena.Esperar(1.3f, () => Tocar(Sons.Rugido, 1f), t => VerFundos(4.2f - t * 1f));
+        cena.Fazer(() =>
+        {
+            SairDaCena();
+            gemeos.Cacar();
+            Avisar("Dois corpos em um só! Cuidado!", 3f);
+        });
+    }
+
+    void VerFundos(float longe)
+    {
+        cena.camera = Cenario3.LugarDosGemeos + new Vector3(-longe - 0.6f, 1.5f, -0.9f);
+        cena.alvo = Cenario3.LugarDosGemeos + Vector3.up * 1.15f;
+        cena.abertura = 42f;
+    }
 }

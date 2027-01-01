@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Regras e fluxo comuns a todas as fases: menu, pausa, itens, porta e combate.
-// Cada fase tem o seu arquivo (Fase1 a Fase5, e Survive) com mapa, zumbis e objetivos.
+// Cada fase tem o seu arquivo (Fase1 a Fase5, FaseFloresta e Survive) com mapa, zumbis e objetivos.
 // Outros arquivos:
 //   Jogador (movimento, camera, tiro) | Zumbi | Boneco (corpo animado) | Item (chave, balas, vida)
 //   Amada | Cena (conversas, escolhas e final) | Cenario (ambiente) | Tela (menus e painel) | Sons | Entrada (teclas) | Kit e Pele (ferramentas)
@@ -10,6 +10,7 @@ public abstract class Fase : MonoBehaviour
 {
     public const int UltimaFase = 5;
     public const int NumeroDoSurvive = 6; // tecla do modo survive no menu
+    public const int NumeroDaFloresta = 7; // a floresta murada, que fica no meio da fase 3
     public const int VidaMaxima = 100;
     public const int CuraDoKit = 50;
 
@@ -39,6 +40,7 @@ public abstract class Fase : MonoBehaviour
     // ---------- O QUE CADA FASE DEFINE ----------
     public abstract int Numero { get; }
     public abstract string Nome { get; }
+    public virtual string Titulo { get { return "Fase " + Numero + ": " + Nome; } }
     public abstract int BalasIniciais { get; }
     protected abstract Vector2 InicioJogador { get; }
     protected virtual float GiroInicial { get { return 180f; } }
@@ -62,6 +64,8 @@ public abstract class Fase : MonoBehaviour
     // Falso nas fases que terminam de outro jeito, sem passar por uma porta
     protected virtual bool SaiPelaPorta { get { return true; } }
     // Passagens para andar livremente entre os cenarios. Os que ja foram vencidos continuam la, sem zumbis.
+    protected virtual int Anterior { get { return Numero - 1; } }
+    protected virtual int Proxima { get { return Numero < UltimaFase ? Numero + 1 : 0; } } // 0 = nenhuma
     protected virtual bool TemVolta { get { return false; } }           // para o cenario anterior
     protected virtual Vector3 LugarDaVolta { get { return cenario.posPorta; } }
     protected virtual string TextoDaVolta { get { return ""; } }
@@ -75,6 +79,11 @@ public abstract class Fase : MonoBehaviour
     // Chamados quando a fase fica pronta e quando o jogador sai do menu pela primeira vez
     protected virtual void AoMontar() { }
     protected virtual void AoComecar() { }
+    // Chamado quando ele volta para um cenario que ja existia
+    protected virtual void AoRetomar(int de) { }
+    // Porta ainda trancada: devolve true se a fase ja cuidou disso
+    protected virtual bool AoTentarSair() { return false; }
+    protected virtual string AvisoDaChave { get { return TotalChaves == 1 ? "Você achou a chave!" : TemChaves ? "Você tem todas as chaves! Vá até a porta." : "Chave " + chaves + " de " + TotalChaves; } }
     // O que falta para a porta final abrir. Nas fases com chaves, sao as chaves.
     public virtual bool PodeSair { get { return TemChaves; } }
     protected virtual string DicaDaSaida
@@ -122,10 +131,72 @@ public abstract class Fase : MonoBehaviour
     // Escolha feita na fase 3. As proximas fases e o final do jogo dependem dela.
     public static Premio premio;
     protected static bool conversaVista; // a conversa da largada so aparece uma vez por partida
+    protected static bool chaveDaCasa; // abre a porta da entrada da casa, que se tranca na fase 3
     static bool temSobra;
     static int vidaQueSobrou, balasQueSobraram, cartuchosQueSobraram;
     // Tempo que resta na volta. Negativo quando o relogio esta parado.
     static float relogio = -1f, relogioNaEntrada;
+
+    // ---------- A ABERRACAO PERSEGUE ----------
+    // Viva, ela vai atras do jogador: da floresta murada para a casa (3) e da casa para a praca (4)
+    static int perseguicao;    // vida dela na entrada deste cenario. 0 = ninguem atras
+    static int veioDe;
+    Zumbi aberracao;
+    float horaDaPerseguicao;
+    [System.NonSerialized] public readonly List<Vector3> rastro = new List<Vector3>(); // por onde o jogador passou
+    protected virtual Vector3 EntradaDe(int cenarioAnterior) { return cenario.posPorta; }
+
+    protected Zumbi SoltarAberracao(Vector3 onde, int vidaDela)
+    {
+        aberracao = Nascer(new Vector2(onde.x, onde.z), Zumbi.Tipo.Aberracao, onde.y);
+        aberracao.Vida = vidaDela;
+        return aberracao;
+    }
+
+    void Perseguir()
+    {
+        Vector3 p = jogador.transform.position;
+        if (rastro.Count == 0 || (rastro[rastro.Count - 1] - p).magnitude > 0.7f) rastro.Add(p);
+        if (perseguicao == 0 || aberracao != null || Time.time < horaDaPerseguicao) return;
+        Vector3 onde = EntradaDe(veioDe);
+        if ((onde - p).magnitude < 2.6f && Time.time < horaDaPerseguicao + 5f) return; // nao nasce em cima dele
+        SoltarAberracao(onde, perseguicao).Cacar();
+        Tocar(Sons.Rugido, 1f);
+        Avisar("Ela veio atrás de você!", 2.5f);
+    }
+
+    // Ao sair daqui, ela vem junto se ainda estiver viva
+    void LevarAberracao(int para)
+    {
+        if (aberracao != null)
+        {
+            perseguicao = aberracao.Morto ? 0 : aberracao.Vida;
+            if (!aberracao.Morto)
+            {
+                zumbis.Remove(aberracao);
+                Destroy(aberracao.gameObject);
+                aberracao = null;
+            }
+        }
+        if (para != 3 && para != 4 && para != NumeroDaFloresta) perseguicao = 0;
+        veioDe = Numero;
+    }
+
+    void Chegar()
+    {
+        rastro.Clear();
+        horaDaPerseguicao = Time.time + 3f;
+    }
+
+    // A criatura grande que esta atacando agora, para mostrar a vida dela na tela
+    public Zumbi Chefe
+    {
+        get
+        {
+            foreach (Zumbi z in zumbis) if (z != null && z.Chefe && z.Irritado && !z.Morto) return z;
+            return null;
+        }
+    }
 
     // ---------- ESTADO ----------
     enum Estado { Menu, Jogando, Painel, Cena, Pausado, Venceu, Perdeu }
@@ -157,7 +228,7 @@ public abstract class Fase : MonoBehaviour
     public float Relogio { get { return relogio; } }
     public bool Atrasado { get { return estado == Estado.Perdeu && relogio == 0f; } } // perdeu porque o tempo acabou
     public bool Acabou { get { return estado == Estado.Venceu || estado == Estado.Perdeu; } }
-    public int TotalZumbis { get { return PosZumbis.Length; } }
+    public int TotalZumbis { get { return Mathf.Max(PosZumbis.Length, mortos); } }
     public int TotalChaves { get { return PosChaves.Length; } }
     public bool TemChaves { get { return chaves >= TotalChaves; } }
 
@@ -177,6 +248,8 @@ public abstract class Fase : MonoBehaviour
         temSobra = false;
         conversaVista = false;
         premio = Premio.Nenhum;
+        chaveDaCasa = false;
+        perseguicao = 0;
         relogio = -1f;
         foreach (Fase f in guardadas.Values) if (f != null) Destroy(f.gameObject);
         guardadas.Clear();
@@ -187,6 +260,7 @@ public abstract class Fase : MonoBehaviour
         Time.timeScale = 1f;
         GameObject g = new GameObject("Fase " + numero);
         if (numero == NumeroDoSurvive) g.AddComponent<Survive>();
+        else if (numero == NumeroDaFloresta) g.AddComponent<FaseFloresta>();
         else if (numero == 5) g.AddComponent<Fase5>();
         else if (numero == 4) g.AddComponent<Fase4>();
         else if (numero == 3) g.AddComponent<Fase3>();
@@ -208,6 +282,26 @@ public abstract class Fase : MonoBehaviour
     void Recomecar()
     {
         relogio = Numero == 5 ? relogioNaEntrada : -1f;
+        if (Numero == 3 || Numero == NumeroDaFloresta)
+        {
+            chaveDaCasa = false;
+            perseguicao = 0;
+        }
+        Fase floresta;
+        if (Numero == 3 && guardadas.TryGetValue(NumeroDaFloresta, out floresta))
+        {
+            Destroy(floresta.gameObject);
+            guardadas.Remove(NumeroDaFloresta);
+            if (!guardadas.ContainsKey(4)) // quem ja tinha chegado na floresta recomeca de la, e nao da casa inteira
+            {
+                LevarAberracao(0);
+                guardadas[3] = this;
+                gameObject.SetActive(false);
+                pularMenu = true;
+                Abrir(NumeroDaFloresta);
+                return;
+            }
+        }
         Trocar(Numero, true);
     }
 
@@ -221,8 +315,9 @@ public abstract class Fase : MonoBehaviour
     protected void PararRelogio() { relogio = -1f; }
 
     // Vai para outro cenario sem apagar este
-    void IrPara(int numero)
+    protected void IrPara(int numero)
     {
+        LevarAberracao(numero);
         guardadas[Numero] = this;
         gameObject.SetActive(false);
         Fase outra;
@@ -251,8 +346,10 @@ public abstract class Fase : MonoBehaviour
         vento.Play();
         jogador.MeiaVolta();
         if (Vencida) TirarZumbis();
+        Chegar();
         Entrar();
-        Avisar(Vencida ? "Está tudo quieto por aqui" : "", 2.5f);
+        AoRetomar(de.Numero);
+        if (aviso == "" || Time.time > fimDoAviso) Avisar(Vencida && perseguicao == 0 ? "Está tudo quieto por aqui" : "", 2.5f);
     }
 
     protected void TirarZumbis()
@@ -304,18 +401,19 @@ public abstract class Fase : MonoBehaviour
         for (int i = 0; i < PosZumbis.Length && !Vencida; i++)
             Nascer(PosZumbis[i], Tipos[i]);
         AoMontar();
+        Chegar();
         gameObject.AddComponent<Tela>().fase = this;
 
         estado = Estado.Menu;
         if (pularMenu) Entrar();
         else TravarMouse(false); // o menu tem botoes
-        if (Vencida) Avisar("Está tudo quieto por aqui", 2.5f);
+        if (Vencida && perseguicao == 0) Avisar("Está tudo quieto por aqui", 2.5f);
     }
 
-    protected Zumbi Nascer(Vector2 onde, Zumbi.Tipo tipo)
+    protected Zumbi Nascer(Vector2 onde, Zumbi.Tipo tipo, float alto = 0f)
     {
         Zumbi z = Kit.Grupo("Zumbi", transform, Vector3.zero).gameObject.AddComponent<Zumbi>();
-        z.Criar(this, onde, tipo);
+        z.Criar(this, onde, tipo, alto);
         zumbis.Add(z);
         return z;
     }
@@ -381,7 +479,7 @@ public abstract class Fase : MonoBehaviour
                     TrocarOpcaoDoMenu();
                     Trocar(Numero, false);
                 }
-                else if (Entrada.Fase > 0 && Entrada.Fase <= NumeroDoSurvive && Entrada.Fase != Numero) Trocar(Entrada.Fase, false);
+                else if (Entrada.Fase > 0 && Entrada.Fase <= NumeroDaFloresta && Entrada.Fase != Numero) Trocar(Entrada.Fase, false);
                 break;
             case Estado.Painel:
                 UsarPainel();
@@ -409,6 +507,7 @@ public abstract class Fase : MonoBehaviour
                 tempo += Time.deltaTime;
                 PegarItens();
                 AoJogar();
+                if (Jogando) Perseguir();
                 if (Jogando && RelogioLigado)
                 {
                     relogio = Mathf.Max(0f, relogio - Time.deltaTime);
@@ -490,6 +589,15 @@ public abstract class Fase : MonoBehaviour
         itens.Add(Item.Criar(transform, tipo, new Vector2(onde.x, onde.z), Kit.Chao(onde)));
     }
 
+    // As criaturas grandes deixam municao, e a aberracao tambem um kit de vida
+    public void Premiar(Vector3 onde, bool grande)
+    {
+        SoltarItem(Item.Tipo.Balas, onde + Vector3.right * 0.9f);
+        if (!grande) return;
+        SoltarItem(Item.Tipo.Balas, onde + Vector3.left * 1.1f);
+        SoltarItem(Item.Tipo.Vida, onde + Vector3.back * 1.2f);
+    }
+
     protected bool TemNoChao(Item.Tipo tipo)
     {
         foreach (Item it in itens) if (it.tipo == tipo) return true;
@@ -515,7 +623,7 @@ public abstract class Fase : MonoBehaviour
         chaves++;
         cenario.AoPegarChave(chaves);
         Tocar(Sons.Chave, 1f);
-        Avisar(TotalChaves == 1 ? "Você achou a chave!" : TemChaves ? "Você tem todas as chaves! Vá até a porta." : "Chave " + chaves + " de " + TotalChaves, 3f);
+        Avisar(AvisoDaChave, 3f);
         itens.Remove(it);
         Destroy(it.gameObject);
     }
@@ -529,7 +637,7 @@ public abstract class Fase : MonoBehaviour
     }
     // A casa por dentro (fase 3) so existe para quem ja passou por ela, porque guarda a escolha
     bool PertoDaVolta { get { return TemVolta && (Numero != 4 || guardadas.ContainsKey(3)) && Perto(LugarDaVolta); } }
-    bool PertoDaIda { get { return PodeIr && Numero < UltimaFase && Perto(LugarDaIda); } }
+    bool PertoDaIda { get { return PodeIr && Proxima > 0 && Perto(LugarDaIda); } }
 
     // Texto que aparece quando da para apertar E
     public string Dica
@@ -549,12 +657,13 @@ public abstract class Fase : MonoBehaviour
             Tocar(Sons.Passo, 1f);
             bool volta = PertoDaVolta;
             if (!volta) Vencida = true; // quem passou por aqui nao encontra mais zumbis
-            IrPara(volta ? Numero - 1 : Numero + 1);
+            IrPara(volta ? Anterior : Proxima);
             return;
         }
         if (!PertoDaPorta) { UsarExtra(); return; }
         if (PodeSair) { Tocar(Sons.Chave, 1f); Terminar(Estado.Venceu); return; }
         Tocar(Sons.Vazio, 1f);
+        if (AoTentarSair()) return;
         Avisar(AvisoDaSaida, 2.5f);
     }
 

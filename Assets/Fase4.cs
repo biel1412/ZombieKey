@@ -27,6 +27,8 @@ public class Fase4 : Fase
     protected override Vector3 LugarDaIda { get { return new Vector3(lugarDaPlaca.x, 0f, lugarDaPlaca.y); } }
     protected override bool PodeIr { get { return true; } }
     protected override string TextoDaIda { get { return "Ir para a floresta"; } }
+    // A aberracao sai pela porta da casa, no alto da escada
+    protected override Vector3 EntradaDe(int anterior) { return cenario.posPorta + Vector3.back * 0.6f; }
     protected override Vector2 InicioDaVisita { get { return lugarDaPlaca + new Vector2(-1.6f, 1.4f); } }
 
     // ---------- MAPA (x = esquerda/direita, y = frente/fundo) ----------

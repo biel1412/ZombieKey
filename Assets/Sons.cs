@@ -4,7 +4,7 @@ using UnityEngine;
 public static class Sons
 {
     const int Taxa = 22050;
-    static AudioClip tiro, vazio, passo, chave, dano, gemido, acerto, cura, vento, recarga, doze, bipe, erro, trava, choro, tema;
+    static AudioClip tiro, vazio, passo, chave, dano, gemido, acerto, cura, vento, recarga, doze, bipe, erro, trava, choro, tema, rugido, coracao;
 
     delegate float Onda(float t);
 
@@ -68,6 +68,27 @@ public static class Sons
             });
         }
     }
+
+    // Urro grosso de varias gargantas juntas
+    public static AudioClip Rugido
+    {
+        get
+        {
+            float a = 0f, b = 0f, c = 0f, f = 0f;
+            return Criar(ref rugido, "Rugido", 2.2f, t =>
+            {
+                float sobe = Mathf.Sin(Mathf.Clamp01(t / 2.2f) * Mathf.PI), treme = Ruido() * 9f;
+                a += (48f + 14f * sobe + treme) / Taxa;
+                b += (71f + 22f * sobe + 6f * Mathf.Sin(t * 9f) + treme) / Taxa;
+                c += (103f - t * 14f + 8f * Mathf.Sin(t * 6f) + treme) / Taxa;
+                float serra = (a - Mathf.Floor(a) + b - Mathf.Floor(b) + c - Mathf.Floor(c)) * 0.8f - 1.2f;
+                f += (serra + Ruido() * 0.35f - f) * 0.16f;
+                return f * sobe * 1.3f;
+            });
+        }
+    }
+
+    public static AudioClip Coracao { get { return Criar(ref coracao, "Coracao", 0.6f, t => Seno(52f, t) * Mathf.Exp(-t * 16f) * 0.9f + (t > 0.25f ? Seno(44f, t) * Mathf.Exp(-(t - 0.25f) * 14f) * 0.7f : 0f)); } }
 
     // Solucos: ar tremido com um fio de voz que vai caindo
     public static AudioClip Choro

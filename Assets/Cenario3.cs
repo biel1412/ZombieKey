@@ -19,7 +19,15 @@ public class Cenario3 : Cenario
     public static readonly Vector3 PosCura = new Vector3(9.5f, 0f, 6.8f);
     public static readonly Vector3 PosDoze = new Vector3(14f, 0f, 6.8f);
 
-    public bool quartoAberto, labAberto;
+    // Saida dos fundos, no fim do laboratorio: uma porta de aco que sobe, e uma camara ate a porta da floresta
+    const float FundosDe = -0.3f, FundosAte = 2.3f, AltoFundos = 2.85f, CamaraDir = 24f, CamaraDe = -1.2f, CamaraAte = 3.2f;
+    public static readonly Vector3 PosFundos = new Vector3(23.2f, 0.05f, 1f), LugarDosGemeos = new Vector3(21.9f, 0.05f, 1f);
+    public static readonly Vector2 CaixaDosFundos = new Vector2(22.4f, -0.1f);
+
+    public bool quartoAberto, labAberto, fundosAbertos;
+    Transform portaDeAco;
+    Renderer sinalDosFundos;
+    Light luzDosFundos;
 
     static readonly Vector2[][] trilhas = { new[] { new Vector2(-30f, 7f), new Vector2(-25f, 5f), new Vector2(-20f, EntradaZ) } };
     protected override Vector2[][] Trilhas { get { return trilhas; } }
@@ -41,7 +49,7 @@ public class Cenario3 : Cenario
 
     public Cenario3(Transform pai) : base(pai) { }
 
-    protected override bool Ocupado(Vector2 p) { return p.x > Esq - 1f && p.x < Dir + 1f && p.y > Frente - 1f && p.y < Fundo + 1f; }
+    protected override bool Ocupado(Vector2 p) { return p.x > Esq - 1f && p.x < Dir + 1f && p.y > Frente - 1f && p.y < Fundo + 1f || p.x > Dir && p.x < CamaraDir + 1f && p.y > CamaraDe - 1f && p.y < CamaraAte + 1f; }
 
     protected override void Construir()
     {
@@ -55,6 +63,7 @@ public class Cenario3 : Cenario
         Sala();
         Quarto();
         Laboratorio();
+        Fundos();
         Teto();
         FlorestaAoRedor(120);
     }
@@ -83,11 +92,14 @@ public class Cenario3 : Cenario
         Papel(Esq - g, 0f, Frente, Esq, Alto, Fundo);
         Azulejo(Div - 0.1f, 0f, Fundo, Dir + g, Alto, Fundo + g);
         Azulejo(Div - 0.1f, 0f, Frente - g, Dir + g, Alto, Frente);
-        Azulejo(Dir, 0f, Frente, Dir + g, Alto, Fundo);
+        Azulejo(Dir, 0f, Frente, Dir + g, Alto, FundosDe);
+        Azulejo(Dir, 0f, FundosAte, Dir + g, Alto, Fundo);
+        Azulejo(Dir, AltoFundos, FundosDe, Dir + g, Alto, FundosAte);
         Placa(fixo, "reboco", fora, Esq - g - 0.1f, 0f, Fundo + g, Dir + g + 0.1f, Alto, Fundo + g + 0.1f, 4f, false);
         Placa(fixo, "reboco", fora, Esq - g - 0.1f, 0f, Frente - g - 0.1f, Dir + g + 0.1f, Alto, Frente - g, 4f, false);
         Placa(fixo, "reboco", fora, Esq - g - 0.1f, 0f, Frente - g, Esq - g, Alto, Fundo + g, 4f, false);
-        Placa(fixo, "reboco", fora, Dir + g, 0f, Frente - g, Dir + g + 0.1f, Alto, Fundo + g, 4f, false);
+        Placa(fixo, "reboco", fora, Dir + g, 0f, Frente - g, Dir + g + 0.1f, Alto, CamaraDe, 4f, false);
+        Placa(fixo, "reboco", fora, Dir + g, 0f, CamaraAte, Dir + g + 0.1f, Alto, Fundo + g, 4f, false);
 
         // Quarto
         const float m = 0.12f;
@@ -116,7 +128,8 @@ public class Cenario3 : Cenario
         Rodape(QuartoDir - 0.03f, QuartoFrente + m, QuartoDir, Fundo, rodape);
         Kit.Caixa(fixo, new Vector3((Div + Dir) / 2f, 1.15f, Fundo - 0.01f), new Vector3(Dir - Div, 0.12f, 0.03f), faixa);
         Kit.Caixa(fixo, new Vector3((Div + Dir) / 2f, 1.15f, Frente + 0.01f), new Vector3(Dir - Div, 0.12f, 0.03f), faixa);
-        Kit.Caixa(fixo, new Vector3(Dir - 0.01f, 1.15f, 0f), new Vector3(0.03f, 0.12f, Fundo - Frente), faixa);
+        Kit.Caixa(fixo, new Vector3(Dir - 0.01f, 1.15f, (Frente + FundosDe) / 2f), new Vector3(0.03f, 0.12f, FundosDe - Frente), faixa);
+        Kit.Caixa(fixo, new Vector3(Dir - 0.01f, 1.15f, (FundosAte + Fundo) / 2f), new Vector3(0.03f, 0.12f, Fundo - FundosAte), faixa);
         Kit.Caixa(fixo, new Vector3(Div + 0.01f, 1.15f, (LabAte + 0.15f + Fundo) / 2f), new Vector3(0.03f, 0.12f, Fundo - LabAte - 0.15f), faixa);
     }
 
@@ -132,6 +145,7 @@ public class Cenario3 : Cenario
         teto = t.gameObject;
         Placa(t, "reboco", Kit.Cor(0xD8CBB8), Esq - 0.3f, Alto, Frente - 0.3f, Div - 0.05f, Alto + 0.2f, Fundo + 0.3f, 4f);
         Placa(t, "reboco", Kit.Cor(0xE8F0F2), Div - 0.05f, Alto, Frente - 0.3f, Dir + 0.3f, Alto + 0.2f, Fundo + 0.3f, 4f);
+        Placa(t, "reboco", Kit.Cor(0x8A8480), Dir + 0.3f, Alto - 0.2f, CamaraDe - 0.2f, CamaraDir + 0.2f, Alto, CamaraAte + 0.2f, 4f);
         for (float x = -18f; x < Div - 1f; x += 3.2f) Caixa(t, new Vector3(x, Alto - 0.07f, 0f), new Vector3(0.2f, 0.16f, 16f), MadeiraEscura);
         for (int i = 0; i < 4; i++) // calhas de luz
             for (int k = -1; k <= 1; k += 2)
@@ -211,6 +225,39 @@ public class Cenario3 : Cenario
     {
         quartoAberto = true;
         travaQuarto.enabled = false;
+    }
+
+    // ---------- SAIDA DOS FUNDOS ----------
+    void Fundos()
+    {
+        Color sujo = Kit.Cor(0x8C9494);
+        const float g = 0.2f;
+        Placa(fixo, "pisolab", sujo, Dir, -0.1f, CamaraDe, CamaraDir, PisoY, CamaraAte, 4f);
+        Placa(fixo, "azulejo", sujo, Dir + 0.3f, 0f, CamaraAte, CamaraDir + g, Alto, CamaraAte + g, 2f);
+        Placa(fixo, "azulejo", sujo, Dir + 0.3f, 0f, CamaraDe - g, CamaraDir + g, Alto, CamaraDe, 2f);
+        Placa(fixo, "azulejo", sujo, CamaraDir, 0f, CamaraDe, CamaraDir + g, Alto, CamaraAte, 2f);
+        PortaNaParede(new Vector3(CamaraDir - 0.1f, PisoY, PosFundos.z), 90f, "porta2");
+        Mancha(21.6f, 0.9f, 0.9f); Mancha(22.9f, 1.8f, 0.6f);
+        Kit.Luz(raiz, new Vector3(22.3f, 2.9f, 1f), Kit.Cor(0xFF4A3A), 6f, 1.8f);
+
+        // Porta de aco com nervuras e faixas de aviso. Fica dentro da parede e sobe quando abre.
+        float larg = FundosAte - FundosDe, meio = (FundosDe + FundosAte) / 2f;
+        portaDeAco = Kit.Grupo("Porta de aco", raiz, new Vector3(Dir + 0.12f, PisoY, meio));
+        Kit.Caixa(portaDeAco, new Vector3(0f, AltoFundos / 2f, 0f), new Vector3(0.1f, AltoFundos, larg), Kit.Cor(0x6C757C), true);
+        for (int i = 0; i < 9; i++) Kit.Caixa(portaDeAco, new Vector3(-0.06f, 0.2f + i * 0.31f, 0f), new Vector3(0.05f, 0.07f, larg - 0.06f), Aco);
+        for (int i = 0; i < 8; i++)
+            Kit.Caixa(portaDeAco, new Vector3(-0.09f, 1.37f, -larg / 2f + 0.17f + i * 0.325f), new Vector3(0.02f, 0.24f, 0.17f), i % 2 == 0 ? Kit.Cor(0xE0B030) : Kit.Cor(0x1C1D22));
+        for (int s = -1; s <= 1; s += 2) Kit.Caixa(fixo, new Vector3(Dir - 0.03f, AltoFundos / 2f, meio + s * (larg / 2f + 0.08f)), new Vector3(0.12f, AltoFundos, 0.16f), Aco);
+        Kit.Caixa(fixo, new Vector3(Dir - 0.03f, AltoFundos + 0.05f, meio), new Vector3(0.12f, 0.16f, larg + 0.32f), Aco);
+        sinalDosFundos = Kit.Peca(PrimitiveType.Sphere, raiz, new Vector3(Dir - 0.08f, AltoFundos + 0.34f, meio), Vector3.one * 0.18f, Kit.Cor(0xFF3B30), false, 1.6f).GetComponent<Renderer>();
+        luzDosFundos = Kit.Luz(raiz, new Vector3(Dir - 0.7f, AltoFundos + 0.2f, meio), Kit.Cor(0xFF3B30), 5f, 1.1f);
+    }
+
+    public void AbrirFundos()
+    {
+        fundosAbertos = true;
+        sinalDosFundos.sharedMaterial = Kit.Mat(VerdeCura, 1.6f);
+        luzDosFundos.color = VerdeCura;
     }
 
     public void AbrirLaboratorio()
@@ -569,6 +616,12 @@ public class Cenario3 : Cenario
             float meio = (LabDe + LabAte) / 2f;
             Correr(painelA, meio + 2.4f);
             Correr(painelB, meio - 2.4f);
+        }
+        if (fundosAbertos)
+        {
+            Vector3 p = portaDeAco.localPosition;
+            p.y = Mathf.MoveTowards(p.y, AltoFundos + 0.1f, 1.7f * Time.deltaTime);
+            portaDeAco.localPosition = p;
         }
         if (aberta >= 0) tampas[aberta].localRotation = Quaternion.Slerp(tampas[aberta].localRotation, Quaternion.Euler(100f, 0f, 0f), s);
 

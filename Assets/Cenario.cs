@@ -2,7 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // O que todo cenario tem em comum: ceu, luz, chao, grama, arvores e pecas prontas.
-// Cada fase tem o seu proprio arquivo: Cenario1 (casa vermelha), Cenario2 (praca, nas fases 2 e 4) e Cenario3 (casa por dentro).
+// Cada fase tem o seu proprio arquivo: Cenario1 (casa vermelha), Cenario2 (praca, nas fases 2 e 4),
+// Cenario3 (casa por dentro) e CenarioFloresta (a floresta cercada por muros).
 public abstract class Cenario
 {
     protected static readonly Color Vermelho = Kit.Cor(0xB3262B), VermelhoEscuro = Kit.Cor(0x8E1B22), Branco = Kit.Cor(0xEDE3D0);
@@ -26,6 +27,8 @@ public abstract class Cenario
     protected float esq = -20f, dir = 18f, frente = -18f, fundo = 22f;
 
     protected abstract Vector2[][] Trilhas { get; }
+    protected virtual float Lado { get { return 48f; } }      // metros que o desenho das trilhas cobre
+    protected virtual int Capim { get { return 1100; } }      // tufos de cada cor
     protected abstract void Construir();
     // Lugares onde nao nasce capim nem pedra
     protected virtual bool Ocupado(Vector2 p) { return false; }
@@ -200,12 +203,13 @@ public abstract class Cenario
         {
             solo.SetTexture("_Terra", barro);
             solo.SetTexture("_Mascara", Mascara());
+            solo.SetFloat("_Lado", Lado);
             g.GetComponent<Renderer>().sharedMaterial = solo;
             return;
         }
 
         const int n = 768;
-        const float lado = 48f;
+        float lado = Lado;
         Color[] px = new Color[n * n];
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
@@ -218,7 +222,7 @@ public abstract class Cenario
                 float naTrilha = Mathf.Clamp01((1.55f - d) / 0.45f);
                 c = Color.Lerp(c, Color.Lerp(terraEscura, terra, fino * 0.6f + grande * 0.4f), naTrilha);
                 float borda = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y));
-                px[y * n + x] = Color.Lerp(c, grama, Mathf.Clamp01((borda - 20f) / 4f));
+                px[y * n + x] = Color.Lerp(c, grama, Mathf.Clamp01((borda - lado / 2f + 4f) / 4f));
             }
         Texture2D t = new Texture2D(n, n);
         t.wrapMode = TextureWrapMode.Clamp;
@@ -237,7 +241,7 @@ public abstract class Cenario
     Texture2D Mascara()
     {
         const int n = 384;
-        const float lado = 48f;
+        float lado = Lado;
         Color[] px = new Color[n * n];
         for (int y = 0; y < n; y++)
             for (int x = 0; x < n; x++)
@@ -246,7 +250,7 @@ public abstract class Cenario
                 float fino = Mathf.PerlinNoise(p.x * 1.7f + 90f, p.y * 1.7f + 90f);
                 float grande = Mathf.PerlinNoise(p.x * 0.25f + 50f, p.y * 0.25f + 50f);
                 float d = DistanciaDaTrilha(p) + (fino - 0.5f) * 1.1f;
-                bool dentro = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) < 23f; // a borda precisa ser grama
+                bool dentro = Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) < lado / 2f - 1f; // a borda precisa ser grama
                 px[y * n + x] = new Color(dentro ? Mathf.Clamp01((1.9f - d) / 1f) : 0f, grande, 0f, 1f);
             }
         Texture2D t = new Texture2D(n, n, TextureFormat.RGBA32, false, true);
@@ -262,7 +266,7 @@ public abstract class Cenario
         {
             List<Vector3> v = new List<Vector3>();
             List<int> tri = new List<int>();
-            for (int i = 0; i < 1100; i++)
+            for (int i = 0; i < Capim; i++)
             {
                 Vector2 p = new Vector2(Random.Range(esq + 0.2f, dir), Random.Range(frente, fundo));
                 if (DistanciaDaTrilha(p) < 1.7f) continue;
@@ -461,11 +465,11 @@ public abstract class Cenario
     }
 
     // Floresta em volta do mapa, so para enfeitar
-    protected void FlorestaAoRedor(int quantas)
+    protected void FlorestaAoRedor(int quantas, float de = 27f, float ate = 46f)
     {
         for (int i = 0; i < quantas; i++)
         {
-            float a = Random.Range(0f, Mathf.PI * 2f), r = Random.Range(27f, 46f);
+            float a = Random.Range(0f, Mathf.PI * 2f), r = Random.Range(de, ate);
             float x = Mathf.Cos(a) * r, z = Mathf.Sin(a) * r + (frente + fundo) / 2f;
             if (x > esq - 2.5f && x < dir + 2f && z > frente - 2f && z < fundo + 2.5f) continue;
             Arvore(x, z, false);

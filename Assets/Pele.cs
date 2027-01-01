@@ -51,6 +51,7 @@ public static class Pele
             case "azulejo": return Realista(0.006f, 0.68f, 0.3f, 6f, 0.08f);
             case "pisolab": return Realista(0.004f, 0.6f, 0.3f, 6f, 0.12f);
             case "assoalho": return Realista(0.008f, 0.5f, 0.5f, 6f, 0.15f);
+            case "carne": return Realista(0.016f, 0.72f, 0.7f, 6f, 0.15f);
             case "tecido": return Realista(0.01f, 0.06f, 0.4f, 9f, 0.4f);
             case "papel": return Realista(0.003f, 0.12f, 0.2f, 8f, 0.2f);
             case "porta": case "porta2": return Realista(0.02f, 0.42f, 0.5f, 5f, 0.12f);

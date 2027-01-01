@@ -38,7 +38,9 @@ Escolhida nos botões do menu, vale para a história e para o survive. O jogo le
 | Tempo da volta (fases 4 e 5) | 2:00 | 1:10 | 0:45 |
 | Fase 1: balas, caixas, kits | 16, 2, 1 | 10, 1, 0 | 9, 0, 0 |
 | Fase 2: balas, caixas, kits | 12, 7, 2 | 8, 5, 1 | 6, 2, 1 |
-| Fase 3: caixas, kits | 3, 2 | 2, 1 | 1, 0 |
+| Fase 3: caixas, kits | 4, 2 | 3, 1 | 2, 0 |
+| Floresta murada: caixas, kits | 10, 3 | 8, 2 | 5, 2 |
+| Balas por caixa na floresta murada: doze, cura | 8, 14 | 6, 11 | 6, 11 |
 | Fase 4: caixas, kits | 5, 2 | 3, 1 | 1, 0 |
 | Fase 5: caixas, kits | 6, 2 | 4, 1 | 2, 1 |
 | Balas por caixa (fases 1 a 3) | 5 | 4 | 4 |
@@ -70,8 +72,19 @@ Cada kit cura 50. No survive, cada caixa tem 5 balas e 2 cartuchos.
 - Começa com a vida e as balas que sobraram da fase 2. Aberta direto pelo menu, começa com vida cheia.
 - O caderno na mesa conta a história e traz o código da porta do laboratório, que muda a cada partida.
 - O diamante no quarto abre só uma das duas prateleiras: a cura ou a doze.
-- Depois da escolha, ele sai pela mesma porta da entrada. A escolha fica guardada em `Fase.premio` para as próximas fases.
-- 6 zumbis (1 de camiseta azul).
+- Depois da escolha, a porta da entrada está trancada. Quando ele volta ao laboratório, a porta de aço do fundo se abre e saem dois zumbis azuis unidos pelo corpo, que só caem com 8 tiros. Por ali ele chega à floresta murada.
+- A escolha fica guardada em `Fase.premio` para as próximas fases.
+- 6 zumbis (1 de camiseta azul), mais os dois unidos.
+
+### A floresta murada
+
+- Fica no meio da fase 3, cercada por muros. No menu, a tecla 7 começa nela.
+- 14 zumbis: 4 de camiseta azul e 10 vermelhos. Uma chave escondida abre o portão do pátio.
+- Atrás do portão espera a aberração: nove zumbis azuis em uma massa de carne que pulsa. Só cai com 30 tiros.
+- Nessas duas criaturas a cabeça não vale mais, e cada tiro de doze conta como dois. Elas deixam munição ao cair.
+- O baú no fundo do pátio guarda a chave que abre a porta da entrada da casa.
+- Viva, a aberração persegue o jogador pela casa e até a praça da fase 4, com a vida que ainda tinha.
+- Quem morre na casa depois de ter chegado aqui recomeça da floresta.
 
 ## Fase 4: a volta
 
@@ -105,11 +118,12 @@ Cada kit cura 50. No survive, cada caixa tem 5 balas e 2 cartuchos.
 | `Survive.cs` | Modo survive: hordas e o que cai dos zumbis |
 | `Cenario.cs` | Céu, luz, chão, árvores e peças prontas |
 | `Cenario1.cs`, `Cenario2.cs`, `Cenario3.cs` | Construções de cada fase (a fase 4 usa a praça do `Cenario2.cs`, e a fase 5, a floresta do `Cenario1.cs`) |
+| `FaseFloresta.cs`, `CenarioFloresta.cs` | A floresta murada: portão, baú e mapa |
 | `Fogueira.cs` | Fogueira da largada: pedras, lenha, fogo, faíscas e fumaça |
 | `Barraca.cs` | Barraca do acampamento |
 | `Item.cs` | Chave, caixa de balas, kit de vida e diamante |
 | `Jogador.cs` | Movimento, câmera, pistola e doze |
-| `Zumbi.cs` | Tipos, perseguição e ataque |
+| `Zumbi.cs`, `Carne.cs` | Tipos, perseguição e ataque, e a carne que une as criaturas |
 | `Amada.cs` | A amada: ferida, zumbi, curada |
 | `Cena.cs` | Conversas, movimento da boca, escolhas, câmera das cenas e final |
 | `Boneco.cs`, `Modelo.cs` | Corpo, animação e modelos 3D |
