@@ -162,7 +162,8 @@ public class Jogador : MonoBehaviour
     }
 
     // Doze com as duas maos: a direita no cabo e a esquerda na madeira embaixo do cano.
-    // Apontando, a coronha encosta no ombro. Andando, ela fica atravessada na frente do corpo.
+    // Apontando, a coronha encosta no ombro. Andando, ela fica atravessada no peito, com o cano para cima
+    // e a coronha embaixo do antebraco.
     void SegurarDoze(bool apontando, Quaternion mira, float balanco, float suave)
     {
         Quaternion corpoTodo = boneco.raiz.rotation;
@@ -174,19 +175,24 @@ public class Jogador : MonoBehaviour
         }
         else
         {
-            frente = corpoTodo * new Vector3(-0.72f, -0.3f - balanco * 0.08f, 0.62f).normalized;
-            cabo = boneco.tronco.position + corpoTodo * new Vector3(0.17f + balanco * 0.03f, 0.15f + Mathf.Abs(balanco) * 0.03f, 0.29f);
+            frente = corpoTodo * new Vector3(-0.5f, 0.65f - balanco * 0.08f, 0.5f).normalized;
+            cabo = boneco.tronco.position + corpoTodo * new Vector3(0.17f + balanco * 0.03f, 0.12f + Mathf.Abs(balanco) * 0.03f, 0.29f);
         }
         Vector3 cima = apontando ? mira * Vector3.up : Vector3.up, lado = corpoTodo * Vector3.right;
-        boneco.Alcancar(true, cabo - frente * 0.07f - cima * 0.02f, Vector3.down + lado * 0.9f, suave, frente - cima * 0.35f);
-        doze.rotation = Quaternion.Slerp(doze.rotation, Quaternion.LookRotation(frente, cima), suave);
-        doze.position += boneco.mao.position - doze.TransformPoint(CaboDaDoze);
-        Vector3 telha = doze.TransformPoint(TelhaDaDoze);
-        Vector3 direita = doze.right;
-        boneco.Alcancar(false, telha - doze.up * 0.03f - direita * 0.045f - doze.forward * 0.05f, Vector3.down - lado * 0.8f, suave, doze.forward * 0.7f + direita * 0.6f + doze.up * 0.25f);
-        boneco.Dedos(65f, 75f, suave);
+        Quaternion giroDaDoze = Quaternion.LookRotation(frente, cima);
+        // Cada mao e levada pelo no dos dedos, que fica encostado na madeira do lado de fora
+        Transform no = boneco.dedosD != null ? boneco.dedosD : boneco.mao;
+        float palmo = boneco.dedosD != null ? boneco.dedosD.localPosition.magnitude : 0f;
+        Vector3 dedos = (giroDaDoze * new Vector3(-0.55f, -0.45f, 1f)).normalized;
+        Vector3 alvo = cabo + giroDaDoze * (NoDireito - CaboDaDoze) * doze.localScale.x;
+        boneco.Alcancar(true, alvo - dedos * palmo, Vector3.down + lado * 0.9f, suave, dedos, giroDaDoze * Vector3.left);
+        doze.rotation = Quaternion.Slerp(doze.rotation, giroDaDoze, suave);
+        doze.position += no.position - doze.TransformPoint(NoDireito);
+        dedos = (doze.rotation * new Vector3(0.75f, 0.05f, 0.55f)).normalized;
+        boneco.Alcancar(false, doze.TransformPoint(NoEsquerdo) - dedos * palmo, Vector3.down - lado * 0.8f, suave, dedos, doze.up);
+        boneco.Dedos(75f, 75f, suave);
     }
-    static readonly Vector3 CaboDaDoze = new Vector3(0f, -0.08f, -0.06f), TelhaDaDoze = new Vector3(0f, -0.02f, 0.27f);
+    static readonly Vector3 CaboDaDoze = new Vector3(0f, -0.08f, -0.06f), NoDireito = new Vector3(0.06f, -0.085f, 0.01f), NoEsquerdo = new Vector3(0.04f, -0.078f, 0.33f);
 
     void MostrarTiro(bool sim)
     {

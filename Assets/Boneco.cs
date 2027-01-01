@@ -128,7 +128,8 @@ public class Boneco
     static float Abertura(Vector3 osso) { return Mathf.Atan2(osso.x, -osso.y) * 180f / Mathf.PI; }
 
     // Leva o punho ate um ponto do mundo. A dica diz para que lado o cotovelo dobra, e a mao pode apontar para outra direcao.
-    public void Alcancar(bool direita, Vector3 alvo, Vector3 dica, float suave, Vector3 mao = default(Vector3))
+    // Com a palma dada, a mao gira para encostar nela, e o antebraco divide o giro para a pele nao torcer no punho.
+    public void Alcancar(bool direita, Vector3 alvo, Vector3 dica, float suave, Vector3 mao = default(Vector3), Vector3 palma = default(Vector3))
     {
         Transform b = direita ? bracoD : bracoE, a = direita ? antebracoD : antebracoE, p = direita ? punhoD : punhoE;
         float braco = (a.position - b.position).magnitude, antebraco = p != null ? (p.position - a.position).magnitude : 0.29f;
@@ -141,7 +142,18 @@ public class Boneco
         // O cotovelo dobra para a frente do osso, entao a frente dos dois sai do mesmo eixo
         Vector3 cimaB = -cotovelo.normalized, eixo = Vector3.Cross(cimaB, Perpendicular(resto, cimaB));
         b.rotation = Quaternion.Slerp(b.rotation, Quaternion.LookRotation(Vector3.Cross(eixo, cimaB), cimaB), suave);
-        a.rotation = Quaternion.Slerp(a.rotation, Quaternion.LookRotation(Vector3.Cross(eixo, -resto), -resto), suave);
+        Quaternion giroA = Quaternion.LookRotation(Vector3.Cross(eixo, -resto), -resto);
+        if (p != null && palma.sqrMagnitude > 0.01f)
+        {
+            mao = mao.normalized;
+            Vector3 x = Perpendicular(direita ? -palma : palma, mao);
+            Quaternion giroP = Quaternion.LookRotation(Vector3.Cross(x, -mao), -mao);
+            Quaternion torcido = Quaternion.LookRotation(Vector3.Cross(Perpendicular(x, resto), -resto), -resto);
+            a.rotation = Quaternion.Slerp(a.rotation, Quaternion.Slerp(giroA, torcido, 0.5f), suave);
+            p.rotation = Quaternion.Slerp(p.rotation, giroP, suave);
+            return;
+        }
+        a.rotation = Quaternion.Slerp(a.rotation, giroA, suave);
         if (p == null || mao.sqrMagnitude < 0.01f) return;
         mao = mao.normalized;
         p.rotation = Quaternion.Slerp(p.rotation, Quaternion.LookRotation(Perpendicular(a.forward, mao), -mao), suave);
